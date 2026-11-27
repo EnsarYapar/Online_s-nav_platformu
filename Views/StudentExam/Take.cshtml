@@ -1,0 +1,185 @@
+@{
+    ViewData["Title"] = Model.ExamTitle;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@model TakeExamModel
+
+<div class="sticky-top bg-white border rounded shadow-sm p-3 mb-4" style="top: 10px; z-index: 1020;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="mb-0 fw-bold text-primary">@Model.ExamTitle</h5>
+            @if (!string.IsNullOrEmpty(Model.CourseName))
+            {
+                <span class="badge bg-secondary">@Model.CourseName</span>
+            }
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge bg-info text-dark fs-6">
+                Cevaplanan: <span id="lblProgress">0 / @Model.Questions.Count</span>
+            </span>
+            <span id="timerBadge" class="badge bg-primary fs-6">
+                Kalan Süre: <span id="lblTimer">--:--</span>
+            </span>
+            <button type="button" id="btnFinishExam" class="btn btn-success btn-sm fw-bold">
+                Sınavı Bitir
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="proctorAlert" class="alert alert-warning shadow-sm @(Model.Status == "Uyarıldı" && !string.IsNullOrWhiteSpace(Model.ProctorNote) ? "" : "d-none")" role="alert">
+    <strong>Gözetmen Uyarısı:</strong> <span id="lblProctorNote">@Model.ProctorNote</span>
+</div>
+
+<div id="timeUpBanner" class="alert alert-danger d-none" role="alert">
+    Süre doldu, sınav gönderiliyor...
+</div>
+
+<form id="examForm" asp-controller="StudentExam" asp-action="Submit" method="post">
+    <input type="hidden" name="SessionId" value="@Model.SessionId" />
+    <input type="hidden" name="ExamId" value="@Model.ExamId" />
+
+    @for (int i = 0; i < Model.Questions.Count; i++)
+    {
+        var q = Model.Questions[i];
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Soru @(i + 1)</span>
+                <span class="badge bg-primary">@q.Points Puan</span>
+            </div>
+            <div class="card-body">
+                <p class="fw-semibold mb-3">@q.QuestionText</p>
+
+                <div class="form-check mb-2">
+                    <input class="form-check-input answer-radio" type="radio" name="Answers[@q.Id]" id="q_@(q.Id)_A" value="A" data-question="@q.Id" />
+                    <label class="form-check-label" for="q_@(q.Id)_A"><strong>A)</strong> @q.OptionA</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input answer-radio" type="radio" name="Answers[@q.Id]" id="q_@(q.Id)_B" value="B" data-question="@q.Id" />
+                    <label class="form-check-label" for="q_@(q.Id)_B"><strong>B)</strong> @q.OptionB</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input answer-radio" type="radio" name="Answers[@q.Id]" id="q_@(q.Id)_C" value="C" data-question="@q.Id" />
+                    <label class="form-check-label" for="q_@(q.Id)_C"><strong>C)</strong> @q.OptionC</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input answer-radio" type="radio" name="Answers[@q.Id]" id="q_@(q.Id)_D" value="D" data-question="@q.Id" />
+                    <label class="form-check-label" for="q_@(q.Id)_D"><strong>D)</strong> @q.OptionD</label>
+                </div>
+            </div>
+        </div>
+    }
+</form>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var sessionId = @Model.SessionId;
+            var totalQuestions = @Model.Questions.Count;
+            var remainingSeconds = @Model.RemainingSeconds;
+            var isSubmitting = false;
+
+            function getAnsweredCount() {
+                var answered = {};
+                $(".answer-radio:checked").each(function () {
+                    answered[$(this).data("question")] = true;
+                });
+                return Object.keys(answered).length;
+            }
+
+            function updateProgress() {
+                $("#lblProgress").text(getAnsweredCount() + " / " + totalQuestions);
+            }
+
+            function formatTime(sec) {
+                if (sec < 0) sec = 0;
+                var minutes = Math.floor(sec / 60);
+                var seconds = sec % 60;
+                var mStr = minutes < 10 ? "0" + minutes : "" + minutes;
+                var sStr = seconds < 10 ? "0" + seconds : "" + seconds;
+                return mStr + ":" + sStr;
+            }
+
+            function renderTimer() {
+                $("#lblTimer").text(formatTime(remainingSeconds));
+                if (remainingSeconds <= 60) {
+                    $("#timerBadge").removeClass("bg-primary").addClass("bg-danger");
+                }
+            }
+
+            function submitExam(autoMessage) {
+                if (isSubmitting) return;
+                isSubmitting = true;
+                if (autoMessage) {
+                    $("#timeUpBanner").text(autoMessage).removeClass("d-none");
+                }
+                $("#btnFinishExam").prop("disabled", true);
+                $("#examForm").trigger("submit");
+            }
+
+            function sendHeartbeat(tabSwitched) {
+                if (isSubmitting) return;
+                $.ajax({
+                    url: "/StudentExam/HeartbeatAjax",
+                    type: "POST",
+                    data: {
+                        sessionId: sessionId,
+                        answeredCount: getAnsweredCount(),
+                        tabSwitched: tabSwitched
+                    },
+                    success: function (res) {
+                        if (!res) return;
+                        if (typeof res.remainingSeconds === "number" && res.remainingSeconds < remainingSeconds) {
+                            remainingSeconds = res.remainingSeconds;
+                        }
+                        if (res.terminated) {
+                            submitExam("Oturumunuz sonlandırıldı, sınav gönderiliyor...");
+                            return;
+                        }
+                        if (res.status === "Uyarıldı") {
+                            $("#lblProctorNote").text(res.proctorNote || "Gözetmen tarafından uyarıldınız. Lütfen sınav kurallarına uyunuz.");
+                            $("#proctorAlert").removeClass("d-none");
+                        }
+                    }
+                });
+            }
+
+            renderTimer();
+            updateProgress();
+
+            var countdownTimer = setInterval(function () {
+                if (isSubmitting) {
+                    clearInterval(countdownTimer);
+                    return;
+                }
+                remainingSeconds--;
+                renderTimer();
+                if (remainingSeconds <= 0) {
+                    clearInterval(countdownTimer);
+                    submitExam("Süre doldu, sınav gönderiliyor...");
+                }
+            }, 1000);
+
+            setInterval(function () {
+                sendHeartbeat(false);
+            }, 10000);
+
+            $(".answer-radio").change(function () {
+                updateProgress();
+                sendHeartbeat(false);
+            });
+
+            document.addEventListener("visibilitychange", function () {
+                if (document.hidden && !isSubmitting) {
+                    sendHeartbeat(true);
+                }
+            });
+
+            $("#btnFinishExam").click(function () {
+                if (confirm("Sınavı bitirip cevaplarınızı göndermek istediğinize emin misiniz?")) {
+                    submitExam(null);
+                }
+            });
+        });
+    </script>
+}

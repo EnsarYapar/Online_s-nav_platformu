@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "Profil";
+    Layout = User.IsInRole("Admin") ? "~/Views/Shared/_LayoutAdmin.cshtml" : "~/Views/Shared/_Layout.cshtml";
+}
+@model RegisterModel
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-bold">
+                Kullanıcı Bilgileri
+            </div>
+            <div class="card-body">
+                <div class="mb-3 text-center">
+                    <img src="~/userPhotos/@(string.IsNullOrEmpty(Model.PhotoUrl) ? "no-img.png" : Model.PhotoUrl)" alt="Profil Fotoğrafı" width="96" height="96" class="rounded-circle border" />
+                </div>
+
+                <form method="post" asp-action="Profile" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label asp-for="FullName"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span class="text-danger" asp-validation-for="FullName"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="UserName"></label>
+                        <input asp-for="UserName" class="form-control" />
+                        <span class="text-danger" asp-validation-for="UserName"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Email"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span class="text-danger" asp-validation-for="Email"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password"></label>
+                        <input asp-for="Password" type="password" class="form-control" placeholder="Değiştirmek istemiyorsanız boş bırakınız" />
+                        <span class="text-danger" asp-validation-for="Password"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PasswordConfirm"></label>
+                        <input asp-for="PasswordConfirm" type="password" class="form-control" placeholder="Yeni parolayı tekrar giriniz" />
+                        <span class="text-danger" asp-validation-for="PasswordConfirm"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PhotoFile"></label>
+                        <input asp-for="PhotoFile" class="form-control" accept="image/*" />
+                        <span class="text-danger" asp-validation-for="PhotoFile"></span>
+                    </div>
+                    <div class="mb-3">
+                        <input type="submit" value="Kaydet" class="btn btn-sm btn-primary" />
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-controller="Admin" asp-action="Index" class="btn btn-sm btn-secondary">Vazgeç</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-secondary">Vazgeç</a>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Yetkiniz Yok";
+    Layout = User.IsInRole("Admin") ? "~/Views/Shared/_LayoutAdmin.cshtml" : "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card border-danger shadow-sm col-md-8 mx-auto my-4">
+    <div class="card-header bg-danger text-white fw-bold">
+        Yetkisiz Erişim
+    </div>
+    <div class="card-body">
+        <div class="alert alert-danger mb-3">
+            Bu alana erişim yetkiniz bulunmamaktadır!
+        </div>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Admin" asp-action="Index" class="btn btn-primary btn-sm">Yönetim Paneline Dön</a>
+        }
+        else
+        {
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm">Ana Sayfaya Dön</a>
+        }
+    </div>
+</div>

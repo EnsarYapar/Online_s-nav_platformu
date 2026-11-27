@@ -1,0 +1,60 @@
+@{
+    ViewData["Title"] = "Üyeler";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@model List<UserModel>
+@section CardHeader{
+    <span>Üyeler</span>
+}
+
+<a asp-action="Add" asp-controller="User" class="btn btn-primary btn-sm mb-3">Üye Ekle</a>
+<table class="table table-bordered table-hover">
+    <thead>
+        <tr>
+            <th>Fotoğraf</th>
+            <th>Adı Soyadı</th>
+            <th>Kullanıcı Adı</th>
+            <th>E-Posta</th>
+            <th>Yetki</th>
+            <th>Durum</th>
+            <th>İşlemler</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    <img src="~/userPhotos/@(string.IsNullOrEmpty(item.PhotoUrl) ? "no-img.png" : item.PhotoUrl)" alt="@item.FullName" width="36" height="36" class="rounded-circle" />
+                </td>
+                <td>@item.FullName</td>
+                <td>@item.UserName</td>
+                <td>@item.Email</td>
+                <td>
+                    @if (item.Role == "Admin")
+                    {
+                        <span class="badge bg-success text-white">Yönetici Üye</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-info text-white">Normal Üye</span>
+                    }
+                </td>
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge bg-success text-white">Aktif</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger text-white">Pasif</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

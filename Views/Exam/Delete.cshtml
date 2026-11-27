@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Sınav Sil";
+    Layout = "_LayoutAdmin";
+}
+@model ExamModel
+@section CardHeader{
+    <span>Sınav Sil</span>
+}
+
+<h5>@Model.Title adlı sınav silinecektir. Onaylıyor musunuz?</h5>
+
+<form method="post" asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    <input type="submit" value="Sil" class="btn btn-danger btn-sm" />
+    <a asp-action="Index" class="btn btn-secondary btn-sm">Vazgeç</a>
+</form>

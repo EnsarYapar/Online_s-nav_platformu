@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Ders Ekle";
+    Layout = "_LayoutAdmin";
+}
+@model CourseModel
+@section CardHeader{
+    <span>Ders Ekle</span>
+}
+
+<div class="row">
+    <div class="col-md-5">
+        <form asp-controller="Course" asp-action="Add" method="post">
+            <div class="mb-3">
+                <label asp-for="Code"></label>
+                <input asp-for="Code" class="form-control" />
+                <span class="text-danger" asp-validation-for="Code"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" class="form-control" />
+                <span class="text-danger" asp-validation-for="Name"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span class="text-danger" asp-validation-for="Description"></span>
+            </div>
+            <div class="mb-3">
+                <input asp-for="IsActive" class="form-check-inline" />
+                <label asp-for="IsActive"></label>
+                <span class="text-danger" asp-validation-for="IsActive"></span>
+            </div>
+            <div class="mb-3">
+                <input type="submit" value="Kaydet" class="btn btn-primary btn-sm" />
+                <a asp-action="Index" class="btn btn-secondary btn-sm">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

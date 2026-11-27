@@ -1,0 +1,70 @@
+@{
+    ViewData["Title"] = "Sınav Düzenle";
+    Layout = "_LayoutAdmin";
+}
+@model ExamModel
+@section CardHeader{
+    <span>Sınav Düzenle</span>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-controller="Exam" asp-action="Update" method="post">
+            <input asp-for="Id" type="hidden" />
+            <div class="mb-3">
+                <label asp-for="Title"></label>
+                <input asp-for="Title" class="form-control" />
+                <span class="text-danger" asp-validation-for="Title"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="CourseId"></label>
+                <select asp-for="CourseId" class="form-control" asp-items="@ViewBag.Courses">
+                    <option value="">Seçiniz</option>
+                </select>
+                <span class="text-danger" asp-validation-for="CourseId"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span class="text-danger" asp-validation-for="Description"></span>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="DurationMinutes"></label>
+                    <input asp-for="DurationMinutes" class="form-control" type="number" />
+                    <span class="text-danger" asp-validation-for="DurationMinutes"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="PassScore"></label>
+                    <input asp-for="PassScore" class="form-control" type="number" />
+                    <span class="text-danger" asp-validation-for="PassScore"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="StartDate"></label>
+                    <input asp-for="StartDate" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                    <span class="text-danger" asp-validation-for="StartDate"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="EndDate"></label>
+                    <input asp-for="EndDate" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                    <span class="text-danger" asp-validation-for="EndDate"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <input asp-for="IsActive" class="form-check-inline" />
+                <label asp-for="IsActive"></label>
+                <span class="text-danger" asp-validation-for="IsActive"></span>
+            </div>
+            <div class="mb-3">
+                <input type="submit" value="Kaydet" class="btn btn-primary btn-sm" />
+                <a asp-action="Index" class="btn btn-secondary btn-sm">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

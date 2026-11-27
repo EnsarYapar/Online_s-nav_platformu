@@ -1,0 +1,111 @@
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+    Layout = "_LayoutAdmin";
+}
+@model List<ExamModel>
+@section CardHeader{
+    <span>Genel Bakış</span>
+}
+
+<div class="row">
+    <div class="@(User.IsInRole("Admin") ? "col-xl-3 col-md-6" : "col-xl-6 col-md-6") mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam Ders</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.CourseCount</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-book fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="@(User.IsInRole("Admin") ? "col-xl-3 col-md-6" : "col-xl-6 col-md-6") mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Toplam Sınav</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.ExamCount</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-file-alt fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Toplam Soru</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.QuestionCount</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-question-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Toplam Üye</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.UserCount</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<h5 class="mt-3 mb-3 text-gray-800">Son Eklenen Sınavlar</h5>
+<table class="table table-bordered table-hover">
+    <thead>
+        <tr>
+            <th>Sınav Başlığı</th>
+            <th>Ders</th>
+            <th>Süre (Dk)</th>
+            <th>Geçme Notu</th>
+            <th>Durumu</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var exam in Model)
+        {
+            <tr>
+                <td>@exam.Title</td>
+                <td>@exam.CourseName</td>
+                <td>@exam.DurationMinutes dk</td>
+                <td>@exam.PassScore</td>
+                <td>
+                    @if (exam.IsActive)
+                    {
+                        <span class="badge bg-success text-white">Aktif</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger text-white">Pasif</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

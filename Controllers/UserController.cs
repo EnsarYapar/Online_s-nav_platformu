@@ -284,7 +284,6 @@ namespace Online_sınav_platformu.Controllers
 
             await _userRepository.UpdateAsync(user);
 
-            // Refresh authentication cookie claims
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.Name, user.FullName),

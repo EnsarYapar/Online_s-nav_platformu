@@ -1,485 +1,241 @@
 @{
-    ViewData["Title"] = "Canlı Sınav Gözetimi (Proctoring)";
-    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Canlı Sınav Gözetimi";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section CardHeader{
+    <span>Canlı Sınav Gözetimi (AJAX)</span>
 }
 
-@section CardHeader {
-    <div class="d-flex justify-content-between align-items-center w-100">
-        <span><i class="fas fa-desktop mr-2"></i>Canlı Sınav Gözetimi & Takibi (AJAX)</span>
-        <div class="custom-control custom-switch d-inline-block">
-            <input type="checkbox" class="custom-control-input" id="cbAutoRefresh">
-            <label class="custom-control-label font-weight-normal text-gray-800" for="cbAutoRefresh">
-                <i class="fas fa-sync-alt fa-spin mr-1 d-none" id="iconSpin"></i> Otomatik Yenile (5sn)
+<div class="row">
+    <div class="col-md-8">
+        <div class="row mb-3">
+            <div class="col-md-5 mb-2">
+                <select class="form-control form-control-sm" id="cbExamFilter" asp-items="@ViewBag.Exams">
+                    <option value="">Tüm Sınavlar</option>
+                </select>
+            </div>
+            <div class="col-md-4 mb-2">
+                <select class="form-control form-control-sm" id="cbStatusFilter">
+                    <option value="">Tüm Durumlar</option>
+                    <option value="Devam Ediyor">Devam Ediyor</option>
+                    <option value="Uyarıldı">Uyarıldı</option>
+                    <option value="Tamamlandı">Tamamlandı</option>
+                    <option value="Sonlandırıldı">Sonlandırıldı</option>
+                </select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <button class="btn btn-primary btn-sm btn-block" id="btnRefresh">Yenile</button>
+            </div>
+        </div>
+
+        <div class="mb-2">
+            <label class="small">
+                <input type="checkbox" id="cbAutoRefresh" /> Otomatik Yenile (5sn)
             </label>
         </div>
-    </div>
-}
 
-<!-- Summary Pills -->
-<div class="row mb-3">
-    <div class="col-md-4 mb-2">
-        <div class="card bg-info text-white shadow-sm h-100">
-            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
-                <div>
-                    <div class="text-xs text-uppercase font-weight-bold">Devam Eden Sınavlar</div>
-                    <div class="h4 mb-0 font-weight-bold" id="pillActive">0</div>
-                </div>
-                <i class="fas fa-play-circle fa-2x text-white-50"></i>
-            </div>
-        </div>
+        <table class="table table-bordered table-hover" id="tbSessions">
+            <thead>
+                <tr>
+                    <th>Öğrenci</th>
+                    <th>Sınav</th>
+                    <th>İlerleme</th>
+                    <th>Kalan Süre</th>
+                    <th>Sekme</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
     </div>
-    <div class="col-md-4 mb-2">
-        <div class="card bg-warning text-white shadow-sm h-100">
-            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
-                <div>
-                    <div class="text-xs text-uppercase font-weight-bold">Uyarılan Öğrenciler</div>
-                    <div class="h4 mb-0 font-weight-bold" id="pillWarned">0</div>
-                </div>
-                <i class="fas fa-exclamation-triangle fa-2x text-white-50"></i>
+    <div class="col-md-4">
+        <h5 id="editTitle">Oturum Gözetimi</h5>
+        <input type="hidden" id="txtSessionId" value="0" />
+
+        <div class="mb-2">
+            <label>Öğrenci</label>
+            <input type="text" class="form-control" id="txtStudent" readonly />
+        </div>
+        <div class="mb-2">
+            <label>Sınav</label>
+            <input type="text" class="form-control" id="txtExam" readonly />
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <label>Durum</label>
+                <input type="text" class="form-control" id="txtStatus" readonly />
+            </div>
+            <div class="col-md-6 mb-2">
+                <label>Sekme Geçişi</label>
+                <input type="text" class="form-control" id="txtTabSwitch" readonly />
             </div>
         </div>
-    </div>
-    <div class="col-md-4 mb-2">
-        <div class="card bg-danger text-white shadow-sm h-100">
-            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
-                <div>
-                    <div class="text-xs text-uppercase font-weight-bold">Yüksek Risk (&ge;3 Sekme Geçişi)</div>
-                    <div class="h4 mb-0 font-weight-bold" id="pillHighRisk">0</div>
-                </div>
-                <i class="fas fa-user-shield fa-2x text-white-50"></i>
-            </div>
+        <div class="mb-3">
+            <label>Gözetmen Notu / Uyarı</label>
+            <textarea rows="3" class="form-control" id="txtProctorNote"></textarea>
         </div>
+        <div class="mb-3">
+            <button class="btn btn-info btn-sm" id="btnSaveNote">Notu Kaydet</button>
+            <button class="btn btn-warning btn-sm" id="btnWarn">Uyar</button>
+            <button class="btn btn-danger btn-sm" id="btnTerminate">Sınavı Sonlandır</button>
+            <button class="btn btn-secondary btn-sm" id="btnCancel">Vazgeç</button>
+        </div>
+
+        <div id="divResult"></div>
     </div>
 </div>
 
-<!-- Filters Bar -->
-<div class="card bg-light mb-3">
-    <div class="card-body py-2">
-        <div class="row align-items-center">
-            <div class="col-md-5 mb-2 mb-md-0">
-                <div class="input-group input-group-sm">
-                    <div class="input-group-prepend">
-                        <span class="input-group-text"><i class="fas fa-filter mr-1"></i>Sınav</span>
-                    </div>
-                    <select class="form-control" id="cbExamFilter" asp-items="@ViewBag.Exams">
-                        <option value="">Tüm Sınavlar</option>
-                    </select>
-                </div>
-            </div>
-            <div class="col-md-4 mb-2 mb-md-0">
-                <div class="input-group input-group-sm">
-                    <div class="input-group-prepend">
-                        <span class="input-group-text"><i class="fas fa-tag mr-1"></i>Durum</span>
-                    </div>
-                    <select class="form-control" id="cbStatusFilter">
-                        <option value="">Tüm Durumlar</option>
-                        <option value="Devam Ediyor">Devam Ediyor</option>
-                        <option value="Uyarıldı">Uyarıldı</option>
-                        <option value="Tamamlandı">Tamamlandı</option>
-                        <option value="Sonlandırıldı">Sonlandırıldı</option>
-                    </select>
-                </div>
-            </div>
-            <div class="col-md-3 text-right">
-                <button type="button" class="btn btn-sm btn-primary btn-block" id="btnRefresh">
-                    <i class="fas fa-redo-alt mr-1"></i> Yenile
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Sessions Table -->
-<div class="table-responsive">
-    <table class="table table-bordered table-hover shadow-sm" id="tbSessions">
-        <thead class="thead-light">
-            <tr>
-                <th>Öğrenci</th>
-                <th>Sınav</th>
-                <th>İlerleme</th>
-                <th>Kalan Süre</th>
-                <th>Sekme Değiştirme</th>
-                <th>Son Aktivite</th>
-                <th>Durum</th>
-                <th style="width: 140px;">İşlemler</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td colspan="8" class="text-center text-muted py-3">
-                    <i class="fas fa-spinner fa-spin mr-1"></i> Veriler yükleniyor...
-                </td>
-            </tr>
-        </tbody>
-    </table>
-</div>
-
-<!-- Proctor Action Modal -->
-<div class="modal fade" id="modalSessionDetail" tabindex="-1" role="dialog" aria-labelledby="modalDetailLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content shadow-lg border-0">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title font-weight-bold" id="modalDetailLabel">
-                    <i class="fas fa-user-shield mr-2"></i>Öğrenci Sınav Gözetimi & Müdahale
-                </h5>
-                <button class="close text-white" type="button" data-dismiss="modal" aria-label="Kapat">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="divResult" style="display:none;" class="mb-3"></div>
-
-                <input type="hidden" id="modalSessionId" value="0" />
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <table class="table table-sm table-borderless">
-                            <tr>
-                                <th class="text-muted" style="width: 140px;">Öğrenci:</th>
-                                <td class="font-weight-bold" id="modalStudentName">-</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Kullanıcı Adı:</th>
-                                <td id="modalStudentUserName">-</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Sınav:</th>
-                                <td class="font-weight-bold text-primary" id="modalExamTitle">-</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Başlangıç:</th>
-                                <td id="modalStartedAt">-</td>
-                            </tr>
-                        </table>
-                    </div>
-                    <div class="col-md-6">
-                        <table class="table table-sm table-borderless">
-                            <tr>
-                                <th class="text-muted" style="width: 140px;">Durum:</th>
-                                <td id="modalStatus">-</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">İlerleme:</th>
-                                <td id="modalProgress">-</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Sekme Geçişi:</th>
-                                <td id="modalTabSwitches">-</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Son Aktivite:</th>
-                                <td id="modalLastActivity">-</td>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="txtProctorNote" class="font-weight-bold">
-                        <i class="fas fa-sticky-note mr-1 text-warning"></i> Gözetmen Notu / Uyarı Mesajı:
-                    </label>
-                    <textarea class="form-control" id="txtProctorNote" rows="3" placeholder="Öğrenciye iletilecek uyarı veya gözetim kaydı notu giriniz..."></textarea>
-                    <small class="form-text text-muted">Öğrenciyi uyardığınızda veya sınavı sonlandırdığınızda bu not oturum geçmişine eklenir.</small>
-                </div>
-            </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Kapat</button>
-                <button type="button" class="btn btn-info" id="btnSaveNote">
-                    <i class="fas fa-save mr-1"></i> Notu Kaydet
-                </button>
-                <button type="button" class="btn btn-warning text-dark font-weight-bold" id="btnWarnStudent">
-                    <i class="fas fa-exclamation-triangle mr-1"></i> Öğrenciyi Uyar
-                </button>
-                <button type="button" class="btn btn-danger font-weight-bold" id="btnTerminateSession">
-                    <i class="fas fa-ban mr-1"></i> Sınavı Sonlandır
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-@section Scripts {
+@section Scripts{
     <script>
-        $(document).ready(function () {
-            var autoRefreshInterval = null;
+        var autoRefreshTimer = null;
+        LoadSessions();
+        ResetForm();
 
-            // Load sessions initially
+        $("#cbExamFilter, #cbStatusFilter").change(function () {
             LoadSessions();
+        });
 
-            // Filter changes
-            $("#cbExamFilter, "#cbStatusFilter").change(function () {
-                LoadSessions();
-            });
+        $("#btnRefresh").click(function () {
+            LoadSessions();
+        });
 
-            // Refresh button
-            $("#btnRefresh").click(function () {
-                LoadSessions();
-            });
-
-            // Auto-refresh switch
-            $("#cbAutoRefresh").change(function () {
-                if (this.checked) {
-                    $("#iconSpin").removeClass("d-none");
-                    autoRefreshInterval = setInterval(function () {
-                        LoadSessions();
-                    }, 5000);
-                } else {
-                    $("#iconSpin").addClass("d-none");
-                    if (autoRefreshInterval) {
-                        clearInterval(autoRefreshInterval);
-                        autoRefreshInterval = null;
-                    }
-                }
-            });
-
-            function LoadSessions() {
-                var examId = $("#cbExamFilter").val();
-                var status = $("#cbStatusFilter").val();
-
-                $.ajax({
-                    url: "/ExamMonitor/ListAjax",
-                    type: "GET",
-                    data: { examId: examId, status: status },
-                    success: function (data) {
-                        RenderSessions(data);
-                        UpdatePills(data);
-                    },
-                    error: function () {
-                        $("#tbSessions tbody").html('<tr><td colspan="8" class="text-center text-danger py-3">Veriler yüklenirken bir hata oluştu!</td></tr>');
-                    }
-                });
-            }
-
-            function RenderSessions(data) {
-                var tbody = $("#tbSessions tbody");
-                tbody.empty();
-
-                if (!data || data.length === 0) {
-                    tbody.html('<tr><td colspan="8" class="text-center text-muted py-3">Filtre kriterlerine uygun aktif sınav oturumu bulunamadı.</td></tr>');
-                    return;
-                }
-
-                $.each(data, function (i, s) {
-                    var tr = $("<tr>");
-
-                    // 1. Öğrenci
-                    var studentTd = $("<td>").html("<strong>" + escapeHtml(s.studentFullName) + "</strong><br><small class='text-muted'>@@" + escapeHtml(s.studentUserName) + "</small>");
-                    tr.append(studentTd);
-
-                    // 2. Sınav
-                    tr.append($("<td>").text(s.examTitle || "-"));
-
-                    // 3. İlerleme
-                    var progressPercent = s.totalQuestions > 0 ? Math.round((s.answeredCount / s.totalQuestions) * 100) : 0;
-                    var progressTd = $("<td>").html(
-                        "<div class='d-flex align-items-center'>" +
-                        "<span class='mr-2 font-weight-bold text-xs'>" + s.answeredCount + "/" + s.totalQuestions + "</span>" +
-                        "<div class='progress flex-grow-1' style='height: 8px; min-width: 60px;'>" +
-                        "<div class='progress-bar bg-info' role='progressbar' style='width: " + progressPercent + "%'></div>" +
-                        "</div>" +
-                        "</div>"
-                    );
-                    tr.append(progressTd);
-
-                    // 4. Kalan Süre
-                    var remainTd = $("<td>");
-                    if (s.status === "Tamamlandı" || s.status === "Sonlandırıldı") {
-                        remainTd.html("<span class='badge bg-light text-muted'>Bitti</span>");
-                    } else if (s.remainingMinutes <= 5) {
-                        remainTd.html("<span class='badge bg-danger text-white font-weight-bold'>" + s.remainingMinutes + " dk</span>");
-                    } else {
-                        remainTd.html("<span class='badge bg-secondary text-white'>" + s.remainingMinutes + " dk</span>");
-                    }
-                    tr.append(remainTd);
-
-                    // 5. Sekme Değiştirme
-                    var tabBadgeClass = "badge-success";
-                    if (s.tabSwitchCount >= 3) {
-                        tabBadgeClass = "badge-danger font-weight-bold";
-                    } else if (s.tabSwitchCount > 0) {
-                        tabBadgeClass = "badge-warning text-dark";
-                    }
-                    tr.append($("<td>").html("<span class='badge " + tabBadgeClass + " px-2 py-1'><i class='fas fa-external-link-alt mr-1'></i>" + s.tabSwitchCount + "</span>"));
-
-                    // 6. Son Aktivite
-                    var lastAct = formatDate(s.lastActivityAt);
-                    tr.append($("<td>").html("<small class='text-muted'>" + lastAct + "</small>"));
-
-                    // 7. Durum
-                    var statusBadge = GetStatusBadge(s.status);
-                    tr.append($("<td>").html(statusBadge));
-
-                    // 8. İşlemler
-                    var actionBtn = $("<button>")
-                        .addClass("btn btn-sm btn-outline-primary btn-inspect")
-                        .attr("data-id", s.id)
-                        .html("<i class='fas fa-user-cog mr-1'></i> Gözetim");
-                    tr.append($("<td>").append(actionBtn));
-
-                    tbody.append(tr);
-                });
-            }
-
-            function UpdatePills(data) {
-                var activeCount = 0;
-                var warnedCount = 0;
-                var highRiskCount = 0;
-
-                $.each(data, function (i, s) {
-                    if (s.status === "Devam Ediyor") activeCount++;
-                    if (s.status === "Uyarıldı") warnedCount++;
-                    if (s.tabSwitchCount >= 3) highRiskCount++;
-                });
-
-                $("#pillActive").text(activeCount);
-                $("#pillWarned").text(warnedCount);
-                $("#pillHighRisk").text(highRiskCount);
-            }
-
-            function GetStatusBadge(status) {
-                switch (status) {
-                    case "Devam Ediyor":
-                        return "<span class='badge bg-primary text-white'>Devam Ediyor</span>";
-                    case "Uyarıldı":
-                        return "<span class='badge bg-warning text-dark font-weight-bold'><i class='fas fa-exclamation-triangle mr-1'></i>Uyarıldı</span>";
-                    case "Tamamlandı":
-                        return "<span class='badge bg-success text-white'>Tamamlandı</span>";
-                    case "Sonlandırıldı":
-                        return "<span class='badge bg-danger text-white font-weight-bold'><i class='fas fa-ban mr-1'></i>Sonlandırıldı</span>";
-                    default:
-                        return "<span class='badge bg-secondary text-white'>" + escapeHtml(status) + "</span>";
-                }
-            }
-
-            // Open Modal for detail
-            $(document).on("click", ".btn-inspect", function () {
-                var id = $(this).attr("data-id");
-                $("#modalSessionId").val(id);
-                $("#divResult").hide().empty();
-
-                $.ajax({
-                    url: "/ExamMonitor/GetByIdAjax",
-                    type: "GET",
-                    data: { id: id },
-                    success: function (s) {
-                        if (!s) {
-                            alert("Oturum bilgisi alınamadı!");
-                            return;
-                        }
-
-                        $("#modalStudentName").text(s.studentFullName);
-                        $("#modalStudentUserName").text("@@" + s.studentUserName);
-                        $("#modalExamTitle").text(s.examTitle || "-");
-                        $("#modalStartedAt").text(formatDate(s.startedAt));
-                        $("#modalStatus").html(GetStatusBadge(s.status));
-                        $("#modalProgress").text(s.answeredCount + " / " + s.totalQuestions + " soru cevaplandı");
-                        $("#modalTabSwitches").html("<span class='font-weight-bold text-danger'>" + s.tabSwitchCount + " kez</span>");
-                        $("#modalLastActivity").text(formatDate(s.lastActivityAt));
-                        $("#txtProctorNote").val(s.proctorNote || "");
-
-                        // Disable buttons if already finished
-                        var isFinished = (s.status === "Tamamlandı" || s.status === "Sonlandırıldı");
-                        $("#btnWarnStudent").prop("disabled", isFinished);
-                        $("#btnTerminateSession").prop("disabled", isFinished);
-
-                        $("#modalSessionDetail").modal("show");
-                    },
-                    error: function () {
-                        alert("Sunucu ile iletişim kurulurken bir hata oluştu!");
-                    }
-                });
-            });
-
-            // Save Note
-            $("#btnSaveNote").click(function () {
-                var id = $("#modalSessionId").val();
-                var note = $("#txtProctorNote").val();
-
-                $.ajax({
-                    url: "/ExamMonitor/SaveNoteAjax",
-                    type: "POST",
-                    data: { id: id, proctorNote: note },
-                    success: function (res) {
-                        ShowModalResult(res.status, res.message);
-                        LoadSessions();
-                    },
-                    error: function () {
-                        ShowModalResult(false, "Not kaydedilemedi!");
-                    }
-                });
-            });
-
-            // Warn Student
-            $("#btnWarnStudent").click(function () {
-                var id = $("#modalSessionId").val();
-                var note = $("#txtProctorNote").val();
-
-                if (!confirm("Öğrenciye resmi uyarı iletilecektir. Onaylıyor musunuz?")) return;
-
-                $.ajax({
-                    url: "/ExamMonitor/WarnStudentAjax",
-                    type: "POST",
-                    data: { id: id, proctorNote: note },
-                    success: function (res) {
-                        ShowModalResult(res.status, res.message);
-                        if (res.status) {
-                            $("#modalStatus").html(GetStatusBadge("Uyarıldı"));
-                        }
-                        LoadSessions();
-                    },
-                    error: function () {
-                        ShowModalResult(false, "Uyarı işlemi sırasında hata oluştu!");
-                    }
-                });
-            });
-
-            // Terminate Session
-            $("#btnTerminateSession").click(function () {
-                var id = $("#modalSessionId").val();
-                var note = $("#txtProctorNote").val();
-
-                if (!confirm("DİKKAT: Öğrencinin sınav oturumu SONLANDIRILACAKTIR! Emin misiniz?")) return;
-
-                $.ajax({
-                    url: "/ExamMonitor/TerminateSessionAjax",
-                    type: "POST",
-                    data: { id: id, proctorNote: note },
-                    success: function (res) {
-                        ShowModalResult(res.status, res.message);
-                        if (res.status) {
-                            $("#modalStatus").html(GetStatusBadge("Sonlandırıldı"));
-                            $("#btnWarnStudent").prop("disabled", true);
-                            $("#btnTerminateSession").prop("disabled", true);
-                        }
-                        LoadSessions();
-                    },
-                    error: function () {
-                        ShowModalResult(false, "Sonlandırma işlemi sırasında hata oluştu!");
-                    }
-                });
-            });
-
-            function ShowModalResult(status, message) {
-                $("#divResult")
-                    .stop(true, true)
-                    .show()
-                    .removeClass()
-                    .addClass(status ? "alert alert-success" : "alert alert-danger")
-                    .text(message);
-            }
-
-            function formatDate(dateStr) {
-                if (!dateStr) return "-";
-                var d = new Date(dateStr);
-                if (isNaN(d.getTime())) return dateStr;
-                var pad = function (n) { return n < 10 ? "0" + n : n; };
-                return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
-            }
-
-            function escapeHtml(text) {
-                if (!text) return "";
-                return $("<div>").text(text).html();
+        $("#cbAutoRefresh").change(function () {
+            if (this.checked) {
+                autoRefreshTimer = setInterval(function () {
+                    LoadSessions();
+                }, 5000);
+            } else if (autoRefreshTimer != null) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
             }
         });
+
+        $(document).on("click", ".inspect", function () {
+            var id = $(this).attr("data-id");
+            $.ajax({
+                url: "/ExamMonitor/GetByIdAjax/" + id,
+                type: "GET",
+                success: function (s) {
+                    if (!s) return;
+                    $("#txtSessionId").val(s.id);
+                    $("#txtStudent").val(s.studentFullName + " (" + s.studentUserName + ")");
+                    $("#txtExam").val(s.examTitle);
+                    $("#txtStatus").val(s.status);
+                    $("#txtTabSwitch").val(s.tabSwitchCount);
+                    $("#txtProctorNote").val(s.proctorNote || "");
+
+                    var isFinished = s.status == "Tamamlandı" || s.status == "Sonlandırıldı";
+                    $("#btnSaveNote").show();
+                    $("#btnCancel").show();
+                    $("#btnWarn").toggle(!isFinished);
+                    $("#btnTerminate").toggle(!isFinished);
+                }
+            });
+        });
+
+        $("#btnCancel").click(function () {
+            ResetForm();
+        });
+
+        $("#btnSaveNote").click(function () {
+            PostAction("/ExamMonitor/SaveNoteAjax");
+        });
+
+        $("#btnWarn").click(function () {
+            if (!confirm("Öğrenciye uyarı iletilecektir. Onaylıyor musunuz?")) return;
+            PostAction("/ExamMonitor/WarnStudentAjax");
+        });
+
+        $("#btnTerminate").click(function () {
+            if (!confirm("Öğrencinin sınav oturumu sonlandırılacaktır! Emin misiniz?")) return;
+            PostAction("/ExamMonitor/TerminateSessionAjax");
+        });
+
+        function PostAction(url) {
+            var id = $("#txtSessionId").val();
+            if (id == 0) return;
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: { id: id, proctorNote: $("#txtProctorNote").val() },
+                success: function (d) {
+                    ShowResult(d.status, d.message);
+                    if (d.status) {
+                        LoadSessions();
+                        ResetForm();
+                    }
+                },
+                error: function () {
+                    ShowResult(false, "İşlem sırasında bir hata oluştu!");
+                }
+            });
+        }
+
+        function ResetForm() {
+            $("#txtSessionId").val(0);
+            $("#txtStudent").val("");
+            $("#txtExam").val("");
+            $("#txtStatus").val("");
+            $("#txtTabSwitch").val("");
+            $("#txtProctorNote").val("");
+            $("#btnSaveNote").hide();
+            $("#btnWarn").hide();
+            $("#btnTerminate").hide();
+            $("#btnCancel").hide();
+        }
+
+        function ShowResult(status, message) {
+            $("#divResult")
+                .show()
+                .removeClass()
+                .addClass(status ? "alert alert-success" : "alert alert-danger")
+                .text(message)
+                .fadeOut(3000);
+        }
+
+        function LoadSessions() {
+            $.ajax({
+                url: "/ExamMonitor/ListAjax",
+                type: "GET",
+                data: {
+                    examId: $("#cbExamFilter").val(),
+                    status: $("#cbStatusFilter").val()
+                },
+                success: function (d) {
+                    SessionToTable(d);
+                }
+            });
+        }
+
+        function SessionToTable(data) {
+            $("#tbSessions tbody").empty();
+            var rows = "";
+            $.each(data, function (i, item) {
+                rows += "<tr>";
+                rows += "<td>" + item.studentFullName + " (" + item.studentUserName + ")</td>";
+                rows += "<td>" + (item.examTitle || "") + "</td>";
+                rows += "<td>" + item.answeredCount + " / " + item.totalQuestions + "</td>";
+                if (item.status == "Tamamlandı" || item.status == "Sonlandırıldı") {
+                    rows += "<td><span class='badge bg-secondary text-white'>Bitti</span></td>";
+                } else {
+                    rows += "<td>" + item.remainingMinutes + " dk</td>";
+                }
+                rows += "<td>" + item.tabSwitchCount + "</td>";
+                if (item.status == "Tamamlandı") {
+                    rows += "<td><span class='badge bg-success text-white'>Tamamlandı</span></td>";
+                } else if (item.status == "Uyarıldı") {
+                    rows += "<td><span class='badge bg-warning text-dark'>Uyarıldı</span></td>";
+                } else if (item.status == "Sonlandırıldı") {
+                    rows += "<td><span class='badge bg-danger text-white'>Sonlandırıldı</span></td>";
+                } else {
+                    rows += "<td><span class='badge bg-primary text-white'>" + item.status + "</span></td>";
+                }
+                rows += "<td><button class='btn btn-primary btn-sm inspect' data-id='" + item.id + "'>Gözetim</button></td>";
+                rows += "</tr>";
+            });
+            $("#tbSessions tbody").append(rows);
+        }
     </script>
 }

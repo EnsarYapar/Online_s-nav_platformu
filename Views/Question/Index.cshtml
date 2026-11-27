@@ -96,156 +96,155 @@
 
 @section Scripts{
     <script>
-        $(document).ready(function () {
+        GetQuestionList();
+        $("#btnCancel").hide();
+        $("#btnDelete").hide();
+        $("#txtId").val(0);
+
+        $("#cbExamFilter").change(function () {
             GetQuestionList();
+        });
+
+        $("#btnSave").click(function () {
+            var question = {
+                Id: $("#txtId").val(),
+                ExamId: $("#cbExamId").val(),
+                QuestionText: $("#txtQuestionText").val(),
+                OptionA: $("#txtOptionA").val(),
+                OptionB: $("#txtOptionB").val(),
+                OptionC: $("#txtOptionC").val(),
+                OptionD: $("#txtOptionD").val(),
+                CorrectOption: $("#cbCorrectOption").val(),
+                Points: $("#txtPoints").val(),
+                IsActive: $("#cbIsActive").val() == "true"
+            };
+
+            $.ajax({
+                url: "/Question/AddUpdateAjax",
+                type: "POST",
+                data: question,
+                success: function (d) {
+                    if (d.status) {
+                        GetQuestionList();
+                        $("#btnCancel").click();
+                        $("#divResult")
+                            .show()
+                            .removeClass()
+                            .addClass("alert alert-success")
+                            .html(d.message)
+                            .fadeOut(3000);
+                    } else {
+                        $("#divResult")
+                            .show()
+                            .removeClass()
+                            .addClass("alert alert-danger")
+                            .html(d.message)
+                            .fadeOut(3000);
+                    }
+                },
+                error: function () { }
+            });
+        });
+
+        $(document).on("click", ".edit", function () {
+            var id = $(this).attr("data-id");
+            $("#editTitle").html("Soru Düzenle");
+            $("#btnCancel").show();
+            $("#btnDelete").show();
+
+            $.ajax({
+                url: "/Question/GetByIdAjax/" + id,
+                type: "GET",
+                success: function (d) {
+                    $("#txtId").val(d.id);
+                    $("#cbExamId").val(d.examId);
+                    $("#txtQuestionText").val(d.questionText);
+                    $("#txtOptionA").val(d.optionA);
+                    $("#txtOptionB").val(d.optionB);
+                    $("#txtOptionC").val(d.optionC);
+                    $("#txtOptionD").val(d.optionD);
+                    $("#cbCorrectOption").val(d.correctOption);
+                    $("#txtPoints").val(d.points);
+                    $("#cbIsActive").val(d.isActive ? "true" : "false");
+                },
+                error: function () { }
+            });
+        });
+
+        $("#btnCancel").click(function () {
+            $("#editTitle").html("Yeni Soru");
             $("#btnCancel").hide();
             $("#btnDelete").hide();
             $("#txtId").val(0);
-
-            $("#cbExamFilter").change(function () {
-                GetQuestionList();
-            });
-
-            $("#btnSave").click(function () {
-                var question = {
-                    Id: $("#txtId").val(),
-                    ExamId: $("#cbExamId").val(),
-                    QuestionText: $("#txtQuestionText").val(),
-                    OptionA: $("#txtOptionA").val(),
-                    OptionB: $("#txtOptionB").val(),
-                    OptionC: $("#txtOptionC").val(),
-                    OptionD: $("#txtOptionD").val(),
-                    CorrectOption: $("#cbCorrectOption").val(),
-                    Points: $("#txtPoints").val(),
-                    IsActive: $("#cbIsActive").val() === "true"
-                };
-
-                $.ajax({
-                    url: "/Question/AddUpdateAjax",
-                    type: "POST",
-                    data: question,
-                    success: function (d) {
-                        if (d.status) {
-                            GetQuestionList();
-                            ResetForm();
-                            ShowResult(true, d.message);
-                        } else {
-                            ShowResult(false, d.message);
-                        }
-                    },
-                    error: function () {
-                        ShowResult(false, "İşlem sırasında bir hata oluştu!");
-                    }
-                });
-            });
-
-            $(document).on("click", ".edit", function () {
-                var id = $(this).attr("data-id");
-                $("#editTitle").html("Soru Düzenle");
-                $("#btnCancel").show();
-                $("#btnDelete").show();
-
-                $.ajax({
-                    url: "/Question/GetByIdAjax/" + id,
-                    type: "GET",
-                    success: function (d) {
-                        if (d) {
-                            $("#txtId").val(d.id);
-                            $("#cbExamId").val(d.examId);
-                            $("#txtQuestionText").val(d.questionText);
-                            $("#txtOptionA").val(d.optionA);
-                            $("#txtOptionB").val(d.optionB);
-                            $("#txtOptionC").val(d.optionC);
-                            $("#txtOptionD").val(d.optionD);
-                            $("#cbCorrectOption").val(d.correctOption);
-                            $("#txtPoints").val(d.points);
-                            $("#cbIsActive").val(d.isActive ? "true" : "false");
-                        }
-                    }
-                });
-            });
-
-            $("#btnCancel").click(function () {
-                ResetForm();
-            });
-
-            $("#btnDelete").click(function () {
-                var id = $("#txtId").val();
-                $.ajax({
-                    url: "/Question/DeleteAjax/" + id,
-                    type: "GET",
-                    success: function (d) {
-                        if (d.status) {
-                            GetQuestionList();
-                            ResetForm();
-                            ShowResult(true, d.message);
-                        } else {
-                            ShowResult(false, d.message);
-                        }
-                    },
-                    error: function () {
-                        ShowResult(false, "Silme işlemi sırasında bir hata oluştu!");
-                    }
-                });
-            });
-
-            function ResetForm() {
-                $("#editTitle").html("Yeni Soru");
-                $("#btnCancel").hide();
-                $("#btnDelete").hide();
-                $("#txtId").val(0);
-                $("#cbExamId").val("");
-                $("#txtQuestionText").val("");
-                $("#txtOptionA").val("");
-                $("#txtOptionB").val("");
-                $("#txtOptionC").val("");
-                $("#txtOptionD").val("");
-                $("#cbCorrectOption").val("A");
-                $("#txtPoints").val(10);
-                $("#cbIsActive").val("true");
-            }
-
-            function ShowResult(status, message) {
-                $("#divResult")
-                    .stop(true, true)
-                    .show()
-                    .removeClass()
-                    .addClass(status ? "alert alert-success" : "alert alert-danger")
-                    .text(message)
-                    .fadeOut(3000);
-            }
-
-            function GetQuestionList() {
-                var examId = $("#cbExamFilter").val();
-                $.ajax({
-                    url: "/Question/ListAjax",
-                    type: "GET",
-                    data: { examId: examId },
-                    success: function (d) {
-                        QuestionToTable(d);
-                    }
-                });
-            }
-
-            function QuestionToTable(data) {
-                var tbody = $("#tbQuestions tbody");
-                tbody.empty();
-                $.each(data, function (i, item) {
-                    var tr = $("<tr>");
-                    tr.append($("<td>").text(item.examTitle || ""));
-                    tr.append($("<td>").text(item.questionText));
-                    tr.append($("<td>").append($("<span>").addClass("badge bg-primary text-white").text(item.correctOption)));
-                    tr.append($("<td>").text(item.points));
-                    var statusBadge = item.isActive
-                        ? $("<span>").addClass("badge bg-success text-white").text("Aktif")
-                        : $("<span>").addClass("badge bg-danger text-white").text("Pasif");
-                    tr.append($("<td>").append(statusBadge));
-                    tr.append($("<td>").append(
-                        $("<button>").addClass("btn btn-primary btn-sm edit").attr("data-id", item.id).text("Düzenle")
-                    ));
-                    tbody.append(tr);
-                });
-            }
+            $("#cbExamId").val("");
+            $("#txtQuestionText").val("");
+            $("#txtOptionA").val("");
+            $("#txtOptionB").val("");
+            $("#txtOptionC").val("");
+            $("#txtOptionD").val("");
+            $("#cbCorrectOption").val("A");
+            $("#txtPoints").val(10);
+            $("#cbIsActive").val("true");
         });
+
+        $("#btnDelete").click(function () {
+            var id = $("#txtId").val();
+            $.ajax({
+                url: "/Question/DeleteAjax/" + id,
+                type: "GET",
+                success: function (d) {
+                    if (d.status) {
+                        GetQuestionList();
+                        $("#btnCancel").click();
+                        $("#divResult")
+                            .show()
+                            .removeClass()
+                            .addClass("alert alert-success")
+                            .html(d.message)
+                            .fadeOut(3000);
+                    } else {
+                        $("#divResult")
+                            .show()
+                            .removeClass()
+                            .addClass("alert alert-danger")
+                            .html(d.message)
+                            .fadeOut(3000);
+                    }
+                },
+                error: function () { }
+            });
+        });
+
+        function GetQuestionList() {
+            $.ajax({
+                url: "/Question/ListAjax",
+                type: "GET",
+                data: { examId: $("#cbExamFilter").val() },
+                success: function (d) {
+                    QuestionToTable(d);
+                },
+                error: function () { }
+            });
+        }
+
+        function QuestionToTable(data) {
+            $("#tbQuestions tbody").empty();
+            var rows = "";
+            $.each(data, function (i, item) {
+                rows += "<tr>";
+                rows += "<td>" + (item.examTitle || "") + "</td>";
+                rows += "<td>" + item.questionText + "</td>";
+                rows += "<td><span class='badge bg-primary text-white'>" + item.correctOption + "</span></td>";
+                rows += "<td>" + item.points + "</td>";
+                if (item.isActive) {
+                    rows += "<td><span class='badge bg-success text-white'>Aktif</span></td>";
+                } else {
+                    rows += "<td><span class='badge bg-danger text-white'>Pasif</span></td>";
+                }
+                rows += "<td><button class='btn btn-primary btn-sm edit' data-id='" + item.id + "'>Düzenle</button></td>";
+                rows += "</tr>";
+            });
+            $("#tbQuestions tbody").append(rows);
+        }
     </script>
 }

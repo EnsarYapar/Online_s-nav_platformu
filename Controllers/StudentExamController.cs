@@ -34,9 +34,16 @@ namespace Online_sınav_platformu.Controllers
 
         private string GetCurrentUserName()
         {
-            return User.Claims.FirstOrDefault(c => c.Type == "UserName")?.Value
-                   ?? User.Identity?.Name
-                   ?? string.Empty;
+            var claim = User.Claims.FirstOrDefault(c => c.Type == "UserName");
+            if (claim != null)
+            {
+                return claim.Value;
+            }
+            if (User.Identity != null && User.Identity.Name != null)
+            {
+                return User.Identity.Name;
+            }
+            return "";
         }
 
         public async Task<IActionResult> Start(int id)
@@ -71,7 +78,9 @@ namespace Online_sınav_platformu.Controllers
             }
 
             var studentUserName = GetCurrentUserName();
-            var studentFullName = User.Identity?.Name ?? studentUserName;
+            var studentFullName = User.Identity != null && User.Identity.Name != null
+                ? User.Identity.Name
+                : studentUserName;
 
             var session = await _examSessionRepository
                 .Where(s => s.ExamId == id
@@ -103,21 +112,28 @@ namespace Online_sınav_platformu.Controllers
             var remainingSeconds = (int)(session.StartedAt.AddMinutes(exam.DurationMinutes) - now).TotalSeconds;
             if (remainingSeconds <= 0 || session.Status == "Sonlandırıldı")
             {
-                var maxScore = questions.Sum(q => q.Points);
-                session.Score ??= 0;
-                session.MaxScore ??= maxScore;
-                session.CorrectCount ??= 0;
-                session.WrongCount ??= 0;
-                session.IsPassed ??= session.Score >= exam.PassScore;
-                session.EndedAt ??= now;
+                if (session.Score == null) session.Score = 0;
+                if (session.MaxScore == null) session.MaxScore = questions.Sum(q => q.Points);
+                if (session.CorrectCount == null) session.CorrectCount = 0;
+                if (session.WrongCount == null) session.WrongCount = 0;
+                if (session.IsPassed == null) session.IsPassed = session.Score >= exam.PassScore;
+                if (session.EndedAt == null) session.EndedAt = now;
                 session.LastActivityAt = now;
-                session.Status = session.Status == "Sonlandırıldı" ? "Sonlandırıldı" : "Tamamlandı";
+                if (session.Status != "Sonlandırıldı")
+                {
+                    session.Status = "Tamamlandı";
+                }
                 session.Updated = now;
                 await _examSessionRepository.UpdateAsync(session);
 
-                _notyf.Warning(session.Status == "Sonlandırıldı"
-                    ? "Sınav oturumunuz gözetmen tarafından sonlandırılmıştır."
-                    : "Sınav süreniz dolduğu için oturumunuz tamamlandı.");
+                if (session.Status == "Sonlandırıldı")
+                {
+                    _notyf.Warning("Sınav oturumunuz gözetmen tarafından sonlandırılmıştır.");
+                }
+                else
+                {
+                    _notyf.Warning("Sınav süreniz dolduğu için oturumunuz tamamlandı.");
+                }
 
                 return RedirectToAction("Result", new { id = session.Id });
             }
@@ -127,7 +143,7 @@ namespace Online_sınav_platformu.Controllers
                 SessionId = session.Id,
                 ExamId = exam.Id,
                 ExamTitle = exam.Title,
-                CourseName = exam.Course?.Name,
+                CourseName = exam.Course != null ? exam.Course.Name : null,
                 Description = exam.Description,
                 DurationMinutes = exam.DurationMinutes,
                 PassScore = exam.PassScore,
@@ -160,7 +176,7 @@ namespace Online_sınav_platformu.Controllers
                 return Json(new
                 {
                     status = "Yetkisiz",
-                    proctorNote = string.Empty,
+                    proctorNote = "",
                     terminated = true,
                     remainingSeconds = 0
                 });
@@ -169,7 +185,9 @@ namespace Online_sınav_platformu.Controllers
             var now = DateTime.Now;
             if (session.Status != "Tamamlandı" && session.Status != "Sonlandırıldı")
             {
-                session.AnsweredCount = Math.Clamp(answeredCount, 0, session.TotalQuestions);
+                if (answeredCount < 0) answeredCount = 0;
+                if (answeredCount > session.TotalQuestions) answeredCount = session.TotalQuestions;
+                session.AnsweredCount = answeredCount;
                 session.LastActivityAt = now;
                 if (tabSwitched)
                 {
@@ -179,16 +197,19 @@ namespace Online_sınav_platformu.Controllers
                 await _examSessionRepository.UpdateAsync(session);
             }
 
-            var remainingSeconds = session.Exam != null
-                ? Math.Max(0, (int)(session.StartedAt.AddMinutes(session.Exam.DurationMinutes) - now).TotalSeconds)
-                : 0;
+            var remainingSeconds = 0;
+            if (session.Exam != null)
+            {
+                remainingSeconds = (int)(session.StartedAt.AddMinutes(session.Exam.DurationMinutes) - now).TotalSeconds;
+                if (remainingSeconds < 0) remainingSeconds = 0;
+            }
 
             return Json(new
             {
                 status = session.Status,
                 proctorNote = session.ProctorNote,
                 terminated = session.Status == "Sonlandırıldı",
-                remainingSeconds
+                remainingSeconds = remainingSeconds
             });
         }
 
@@ -222,25 +243,27 @@ namespace Online_sınav_platformu.Controllers
             foreach (var q in questions)
             {
                 maxScore += q.Points;
-                if (model.Answers != null &&
-                    model.Answers.TryGetValue(q.Id, out var selected) &&
-                    !string.IsNullOrWhiteSpace(selected))
+                if (model.Answers != null && model.Answers.ContainsKey(q.Id))
                 {
-                    answeredCount++;
-                    if (string.Equals(selected.Trim(), q.CorrectOption, StringComparison.OrdinalIgnoreCase))
+                    var selected = model.Answers[q.Id];
+                    if (!string.IsNullOrWhiteSpace(selected))
                     {
-                        correctCount++;
-                        score += q.Points;
-                    }
-                    else
-                    {
-                        wrongCount++;
+                        answeredCount++;
+                        if (selected.Trim().ToUpper() == q.CorrectOption.ToUpper())
+                        {
+                            correctCount++;
+                            score += q.Points;
+                        }
+                        else
+                        {
+                            wrongCount++;
+                        }
                     }
                 }
             }
 
             var now = DateTime.Now;
-            var passScore = session.Exam?.PassScore ?? 0;
+            var passScore = session.Exam != null ? session.Exam.PassScore : 0;
 
             session.Score = score;
             session.MaxScore = maxScore;
@@ -249,9 +272,12 @@ namespace Online_sınav_platformu.Controllers
             session.AnsweredCount = answeredCount;
             session.TotalQuestions = questions.Count;
             session.IsPassed = score >= passScore;
-            session.EndedAt ??= now;
+            if (session.EndedAt == null) session.EndedAt = now;
             session.LastActivityAt = now;
-            session.Status = session.Status == "Sonlandırıldı" ? "Sonlandırıldı" : "Tamamlandı";
+            if (session.Status != "Sonlandırıldı")
+            {
+                session.Status = "Tamamlandı";
+            }
             session.Updated = now;
 
             await _examSessionRepository.UpdateAsync(session);

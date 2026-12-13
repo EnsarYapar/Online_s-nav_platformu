@@ -1,8 +1,11 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Online_sınav_platformu.Hubs;
 using Online_sınav_platformu.Models;
 using Online_sınav_platformu.Repositories;
 using Online_sınav_platformu.ViewModels;
@@ -15,44 +18,108 @@ namespace Online_sınav_platformu.Controllers
         private readonly ExamRepository _examRepository;
         private readonly QuestionRepository _questionRepository;
         private readonly ExamSessionRepository _examSessionRepository;
+        private readonly ExamAssignmentRepository _examAssignmentRepository;
+        private readonly UserManager<AppUser> _userManager;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
+        private readonly IHubContext<GeneralHub> _generalHub;
 
         public StudentExamController(
             ExamRepository examRepository,
             QuestionRepository questionRepository,
             ExamSessionRepository examSessionRepository,
+            ExamAssignmentRepository examAssignmentRepository,
+            UserManager<AppUser> userManager,
             IMapper mapper,
-            INotyfService notyf)
+            INotyfService notyf,
+            IHubContext<GeneralHub> generalHub)
         {
             _examRepository = examRepository;
             _questionRepository = questionRepository;
             _examSessionRepository = examSessionRepository;
+            _examAssignmentRepository = examAssignmentRepository;
+            _userManager = userManager;
             _mapper = mapper;
             _notyf = notyf;
+            _generalHub = generalHub;
         }
 
-        private string GetCurrentUserName()
+        private string CurrentUserName()
         {
-            var claim = User.Claims.FirstOrDefault(c => c.Type == "UserName");
-            if (claim != null)
+            return User.Identity?.Name ?? "";
+        }
+
+        private async Task BroadcastSessionUpdateAsync(string message)
+        {
+            var activeCount = await _examSessionRepository
+                .Where(s => s.Status == "Devam Ediyor" || s.Status == "Uyarıldı")
+                .CountAsync();
+            await _generalHub.Clients.All.SendAsync("onSessionUpdate", activeCount, message);
+        }
+
+        private async Task FinalizeSessionAsync(ExamSession session, Exam exam, List<Question> questions, Dictionary<int, string>? answers)
+        {
+            var score = 0;
+            var maxScore = 0;
+            var correctCount = 0;
+            var wrongCount = 0;
+            var answeredCount = 0;
+
+            foreach (var q in questions)
             {
-                return claim.Value;
+                maxScore += q.Points;
+                if (answers != null && answers.ContainsKey(q.Id) && !string.IsNullOrWhiteSpace(answers[q.Id]))
+                {
+                    answeredCount++;
+                    if (answers[q.Id].Trim().ToUpper() == q.CorrectOption.ToUpper())
+                    {
+                        correctCount++;
+                        score += q.Points;
+                    }
+                    else
+                    {
+                        wrongCount++;
+                    }
+                }
             }
-            if (User.Identity != null && User.Identity.Name != null)
-            {
-                return User.Identity.Name;
-            }
-            return "";
+
+            var now = DateTime.Now;
+            session.Score = score;
+            session.MaxScore = maxScore;
+            session.CorrectCount = correctCount;
+            session.WrongCount = wrongCount;
+            session.AnsweredCount = answeredCount;
+            session.TotalQuestions = questions.Count;
+            session.IsPassed = score >= exam.PassScore;
+            if (session.EndedAt == null) session.EndedAt = now;
+            session.LastActivityAt = now;
+            if (session.Status != "Sonlandırıldı") session.Status = "Tamamlandı";
+            session.Updated = now;
+
+            await _examSessionRepository.UpdateAsync(session);
         }
 
         public async Task<IActionResult> Start(int id)
         {
-            var exam = await _examRepository
-                .Where(e => e.Id == id)
-                .Include(e => e.Course)
-                .FirstOrDefaultAsync();
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Home");
+            }
 
+            if (!User.IsInRole("Admin"))
+            {
+                var isAssigned = await _examAssignmentRepository
+                    .Where(a => a.ExamId == id && a.UserId == user.Id)
+                    .AnyAsync();
+                if (!isAssigned)
+                {
+                    _notyf.Error("Bu sınav size atanmamıştır!");
+                    return RedirectToAction("Index", "Home");
+                }
+            }
+
+            var exam = await _examRepository.Where(e => e.Id == id).Include(e => e.Course).FirstOrDefaultAsync();
             if (exam == null || !exam.IsActive)
             {
                 _notyf.Error("Sınav bulunamadı veya aktif değil!");
@@ -66,26 +133,16 @@ namespace Online_sınav_platformu.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var questions = await _questionRepository
-                .Where(q => q.ExamId == id && q.IsActive)
-                .OrderBy(q => q.Id)
-                .ToListAsync();
-
+            var questions = await _questionRepository.Where(q => q.ExamId == id && q.IsActive).OrderBy(q => q.Id).ToListAsync();
             if (questions.Count == 0)
             {
                 _notyf.Error("Bu sınavda aktif soru bulunmamaktadır!");
                 return RedirectToAction("Index", "Home");
             }
 
-            var studentUserName = GetCurrentUserName();
-            var studentFullName = User.Identity != null && User.Identity.Name != null
-                ? User.Identity.Name
-                : studentUserName;
-
+            var studentUserName = user.UserName ?? "";
             var session = await _examSessionRepository
-                .Where(s => s.ExamId == id
-                            && s.StudentUserName == studentUserName
-                            && (s.Status == "Devam Ediyor" || s.Status == "Uyarıldı"))
+                .Where(s => s.ExamId == id && s.StudentUserName == studentUserName && (s.Status == "Devam Ediyor" || s.Status == "Uyarıldı"))
                 .OrderByDescending(s => s.StartedAt)
                 .FirstOrDefaultAsync();
 
@@ -95,46 +152,27 @@ namespace Online_sınav_platformu.Controllers
                 {
                     ExamId = id,
                     StudentUserName = studentUserName,
-                    StudentFullName = studentFullName,
+                    StudentFullName = user.FullName,
                     StartedAt = now,
                     LastActivityAt = now,
                     TotalQuestions = questions.Count,
-                    AnsweredCount = 0,
-                    TabSwitchCount = 0,
                     Status = "Devam Ediyor",
                     IsActive = true,
                     Created = now,
                     Updated = now
                 };
                 await _examSessionRepository.AddAsync(session);
+                await BroadcastSessionUpdateAsync(studentUserName + " sınava başladı");
             }
 
             var remainingSeconds = (int)(session.StartedAt.AddMinutes(exam.DurationMinutes) - now).TotalSeconds;
             if (remainingSeconds <= 0 || session.Status == "Sonlandırıldı")
             {
-                if (session.Score == null) session.Score = 0;
-                if (session.MaxScore == null) session.MaxScore = questions.Sum(q => q.Points);
-                if (session.CorrectCount == null) session.CorrectCount = 0;
-                if (session.WrongCount == null) session.WrongCount = 0;
-                if (session.IsPassed == null) session.IsPassed = session.Score >= exam.PassScore;
-                if (session.EndedAt == null) session.EndedAt = now;
-                session.LastActivityAt = now;
-                if (session.Status != "Sonlandırıldı")
-                {
-                    session.Status = "Tamamlandı";
-                }
-                session.Updated = now;
-                await _examSessionRepository.UpdateAsync(session);
-
-                if (session.Status == "Sonlandırıldı")
-                {
-                    _notyf.Warning("Sınav oturumunuz gözetmen tarafından sonlandırılmıştır.");
-                }
-                else
-                {
-                    _notyf.Warning("Sınav süreniz dolduğu için oturumunuz tamamlandı.");
-                }
-
+                await FinalizeSessionAsync(session, exam, questions, null);
+                await BroadcastSessionUpdateAsync(studentUserName + " oturumu tamamlandı");
+                _notyf.Warning(session.Status == "Sonlandırıldı"
+                    ? "Sınav oturumunuz gözetmen tarafından sonlandırılmıştır."
+                    : "Sınav süreniz dolduğu için oturumunuz tamamlandı.");
                 return RedirectToAction("Result", new { id = session.Id });
             }
 
@@ -143,23 +181,14 @@ namespace Online_sınav_platformu.Controllers
                 SessionId = session.Id,
                 ExamId = exam.Id,
                 ExamTitle = exam.Title,
-                CourseName = exam.Course != null ? exam.Course.Name : null,
+                CourseName = exam.Course != null ? exam.Course.Name : "",
                 Description = exam.Description,
                 DurationMinutes = exam.DurationMinutes,
                 PassScore = exam.PassScore,
                 RemainingSeconds = remainingSeconds,
                 Status = session.Status,
                 ProctorNote = session.ProctorNote,
-                Questions = questions.Select(q => new TakeQuestionModel
-                {
-                    Id = q.Id,
-                    QuestionText = q.QuestionText,
-                    OptionA = q.OptionA,
-                    OptionB = q.OptionB,
-                    OptionC = q.OptionC,
-                    OptionD = q.OptionD,
-                    Points = q.Points
-                }).ToList()
+                Questions = _mapper.Map<List<QuestionModel>>(questions)
             };
 
             return View("Take", model);
@@ -168,18 +197,10 @@ namespace Online_sınav_platformu.Controllers
         [HttpPost]
         public async Task<IActionResult> HeartbeatAjax(int sessionId, int answeredCount, bool tabSwitched)
         {
-            var studentUserName = GetCurrentUserName();
-            var session = await _examSessionRepository.GetByIdWithExamAsync(sessionId);
-
-            if (session == null || session.StudentUserName != studentUserName)
+            var session = await _examSessionRepository.Where(s => s.Id == sessionId).Include(s => s.Exam).FirstOrDefaultAsync();
+            if (session == null || session.StudentUserName != CurrentUserName())
             {
-                return Json(new
-                {
-                    status = "Yetkisiz",
-                    proctorNote = "",
-                    terminated = true,
-                    remainingSeconds = 0
-                });
+                return Json(new { status = "Yetkisiz", proctorNote = "", terminated = true, remainingSeconds = 0 });
             }
 
             var now = DateTime.Now;
@@ -189,37 +210,34 @@ namespace Online_sınav_platformu.Controllers
                 if (answeredCount > session.TotalQuestions) answeredCount = session.TotalQuestions;
                 session.AnsweredCount = answeredCount;
                 session.LastActivityAt = now;
-                if (tabSwitched)
-                {
-                    session.TabSwitchCount++;
-                }
+                if (tabSwitched) session.TabSwitchCount++;
                 session.Updated = now;
                 await _examSessionRepository.UpdateAsync(session);
+
+                if (tabSwitched)
+                {
+                    await BroadcastSessionUpdateAsync(session.StudentUserName + " sekme değiştirdi");
+                }
             }
 
-            var remainingSeconds = 0;
-            if (session.Exam != null)
-            {
-                remainingSeconds = (int)(session.StartedAt.AddMinutes(session.Exam.DurationMinutes) - now).TotalSeconds;
-                if (remainingSeconds < 0) remainingSeconds = 0;
-            }
+            var remainingSeconds = session.Exam != null
+                ? Math.Max(0, (int)(session.StartedAt.AddMinutes(session.Exam.DurationMinutes) - now).TotalSeconds)
+                : 0;
 
             return Json(new
             {
                 status = session.Status,
                 proctorNote = session.ProctorNote,
                 terminated = session.Status == "Sonlandırıldı",
-                remainingSeconds = remainingSeconds
+                remainingSeconds
             });
         }
 
         [HttpPost]
-        public async Task<IActionResult> Submit(SubmitExamModel model)
+        public async Task<IActionResult> Submit(int sessionId, Dictionary<int, string> answers)
         {
-            var studentUserName = GetCurrentUserName();
-            var session = await _examSessionRepository.GetByIdWithExamAsync(model.SessionId);
-
-            if (session == null || session.StudentUserName != studentUserName)
+            var session = await _examSessionRepository.Where(s => s.Id == sessionId).Include(s => s.Exam).FirstOrDefaultAsync();
+            if (session == null || session.StudentUserName != CurrentUserName() || session.Exam == null)
             {
                 _notyf.Error("Geçersiz sınav oturumu!");
                 return RedirectToAction("Index", "Home");
@@ -230,57 +248,9 @@ namespace Online_sınav_platformu.Controllers
                 return RedirectToAction("Result", new { id = session.Id });
             }
 
-            var questions = await _questionRepository
-                .Where(q => q.ExamId == session.ExamId && q.IsActive)
-                .ToListAsync();
-
-            var score = 0;
-            var maxScore = 0;
-            var correctCount = 0;
-            var wrongCount = 0;
-            var answeredCount = 0;
-
-            foreach (var q in questions)
-            {
-                maxScore += q.Points;
-                if (model.Answers != null && model.Answers.ContainsKey(q.Id))
-                {
-                    var selected = model.Answers[q.Id];
-                    if (!string.IsNullOrWhiteSpace(selected))
-                    {
-                        answeredCount++;
-                        if (selected.Trim().ToUpper() == q.CorrectOption.ToUpper())
-                        {
-                            correctCount++;
-                            score += q.Points;
-                        }
-                        else
-                        {
-                            wrongCount++;
-                        }
-                    }
-                }
-            }
-
-            var now = DateTime.Now;
-            var passScore = session.Exam != null ? session.Exam.PassScore : 0;
-
-            session.Score = score;
-            session.MaxScore = maxScore;
-            session.CorrectCount = correctCount;
-            session.WrongCount = wrongCount;
-            session.AnsweredCount = answeredCount;
-            session.TotalQuestions = questions.Count;
-            session.IsPassed = score >= passScore;
-            if (session.EndedAt == null) session.EndedAt = now;
-            session.LastActivityAt = now;
-            if (session.Status != "Sonlandırıldı")
-            {
-                session.Status = "Tamamlandı";
-            }
-            session.Updated = now;
-
-            await _examSessionRepository.UpdateAsync(session);
+            var questions = await _questionRepository.Where(q => q.ExamId == session.ExamId && q.IsActive).ToListAsync();
+            await FinalizeSessionAsync(session, session.Exam, questions, answers);
+            await BroadcastSessionUpdateAsync(session.StudentUserName + " sınavı tamamladı");
 
             if (session.Status == "Sonlandırıldı")
             {
@@ -296,21 +266,51 @@ namespace Online_sınav_platformu.Controllers
 
         public async Task<IActionResult> Result(int id)
         {
-            var session = await _examSessionRepository.GetByIdWithExamAsync(id);
+            var session = await _examSessionRepository.Where(s => s.Id == id)
+                .Include(s => s.Exam)
+                .ThenInclude(e => e!.Course)
+                .FirstOrDefaultAsync();
+
             if (session == null)
             {
                 _notyf.Error("Sınav sonucu bulunamadı!");
                 return RedirectToAction("Index", "Home");
             }
 
-            var currentUserName = GetCurrentUserName();
-            if (session.StudentUserName != currentUserName && !User.IsInRole("Admin"))
+            if (session.StudentUserName != CurrentUserName() && !User.IsInRole("Admin"))
             {
                 return RedirectToAction("AccessDenied", "Home");
             }
 
             var sessionModel = _mapper.Map<ExamSessionModel>(session);
+            if (session.Exam != null && session.Exam.Course != null)
+            {
+                sessionModel.CourseName = session.Exam.Course.Name;
+            }
+
             return View(sessionModel);
+        }
+
+        public async Task<IActionResult> MyResults()
+        {
+            var userName = CurrentUserName();
+            var sessions = await _examSessionRepository
+                .Where(s => s.StudentUserName == userName)
+                .Include(s => s.Exam)
+                .ThenInclude(e => e!.Course)
+                .OrderByDescending(s => s.StartedAt)
+                .ToListAsync();
+
+            var models = _mapper.Map<List<ExamSessionModel>>(sessions);
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                if (sessions[i].Exam != null && sessions[i].Exam!.Course != null)
+                {
+                    models[i].CourseName = sessions[i].Exam!.Course!.Name;
+                }
+            }
+
+            return View(models);
         }
     }
 }

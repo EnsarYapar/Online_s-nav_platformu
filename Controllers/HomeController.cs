@@ -1,7 +1,6 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -15,50 +14,129 @@ namespace Online_sınav_platformu.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
         private readonly CourseRepository _courseRepository;
         private readonly ExamRepository _examRepository;
-        private readonly UserRepository _userRepository;
+        private readonly ExamAssignmentRepository _examAssignmentRepository;
+        private readonly ExamSessionRepository _examSessionRepository;
         private readonly IMapper _mapper;
-        private readonly IConfiguration _config;
         private readonly INotyfService _notyf;
         private readonly IFileProvider _fileProvider;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly RoleManager<AppRole> _roleManager;
+        private readonly SignInManager<AppUser> _signInManager;
 
         public HomeController(
-            ILogger<HomeController> logger,
             CourseRepository courseRepository,
             ExamRepository examRepository,
+            ExamAssignmentRepository examAssignmentRepository,
+            ExamSessionRepository examSessionRepository,
             IMapper mapper,
-            UserRepository userRepository,
-            IConfiguration config,
             INotyfService notyf,
-            IFileProvider fileProvider)
+            IFileProvider fileProvider,
+            UserManager<AppUser> userManager,
+            RoleManager<AppRole> roleManager,
+            SignInManager<AppUser> signInManager)
         {
-            _logger = logger;
             _courseRepository = courseRepository;
             _examRepository = examRepository;
+            _examAssignmentRepository = examAssignmentRepository;
+            _examSessionRepository = examSessionRepository;
             _mapper = mapper;
-            _userRepository = userRepository;
-            _config = config;
             _notyf = notyf;
             _fileProvider = fileProvider;
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _signInManager = signInManager;
         }
 
         public async Task<IActionResult> Index(int? courseId)
         {
-            var activeCourses = await _courseRepository.Where(c => c.IsActive).OrderBy(c => c.Code).ToListAsync();
-            ViewBag.Courses = _mapper.Map<List<CourseModel>>(activeCourses);
-            ViewBag.SelectedCourseId = courseId;
-
-            var exams = await _examRepository.GetAllWithCourseAsync();
-            var activeExams = exams.Where(e => e.IsActive);
-            if (courseId.HasValue && courseId.Value > 0)
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
             {
-                activeExams = activeExams.Where(e => e.CourseId == courseId.Value);
+                ViewBag.Courses = new List<CourseModel>();
+                ViewBag.SelectedCourseId = null;
+                return View(new List<ExamModel>());
             }
 
-            var examModels = _mapper.Map<List<ExamModel>>(activeExams.ToList());
-            return View(examModels);
+            ViewBag.SelectedCourseId = courseId;
+
+            if (User.IsInRole("Admin"))
+            {
+                var allCourses = await _courseRepository.Where(c => c.IsActive).OrderBy(c => c.Code).ToListAsync();
+                ViewBag.Courses = _mapper.Map<List<CourseModel>>(allCourses);
+
+                var adminQuery = _examRepository.Where(e => e.IsActive)
+                    .Include(e => e.Course)
+                    .Include(e => e.Questions)
+                    .AsQueryable();
+
+                if (courseId != null && courseId > 0)
+                {
+                    adminQuery = adminQuery.Where(e => e.CourseId == courseId.Value);
+                }
+
+                var adminExams = await adminQuery.ToListAsync();
+                var adminExamModels = _mapper.Map<List<ExamModel>>(adminExams);
+                for (int i = 0; i < adminExams.Count; i++)
+                {
+                    if (adminExams[i].Questions != null)
+                    {
+                        adminExamModels[i].QuestionCount = adminExams[i].Questions!.Count(q => q.IsActive);
+                    }
+                }
+                return View(adminExamModels);
+            }
+
+            var userId = _userManager.GetUserId(User);
+            var assignedExamIds = await _examAssignmentRepository
+                .Where(a => a.UserId == userId)
+                .Select(a => a.ExamId)
+                .ToListAsync();
+
+            var studentExams = await _examRepository.Where(e => e.IsActive && assignedExamIds.Contains(e.Id))
+                .Include(e => e.Course)
+                .Include(e => e.Questions)
+                .ToListAsync();
+
+            var studentCourses = studentExams
+                .Where(e => e.Course != null && e.Course.IsActive)
+                .Select(e => e.Course!)
+                .DistinctBy(c => c.Id)
+                .OrderBy(c => c.Code)
+                .ToList();
+            ViewBag.Courses = _mapper.Map<List<CourseModel>>(studentCourses);
+
+            if (courseId != null && courseId > 0)
+            {
+                studentExams = studentExams.Where(e => e.CourseId == courseId.Value).ToList();
+            }
+
+            var userName = User.Identity.Name ?? "";
+            var completedSessions = await _examSessionRepository
+                .Where(s => s.StudentUserName == userName && (s.Status == "Tamamlandı" || s.Status == "Sonlandırıldı") && s.Score != null)
+                .OrderByDescending(s => s.EndedAt)
+                .ToListAsync();
+
+            var completedMap = new Dictionary<int, int>();
+            foreach (var s in completedSessions)
+            {
+                if (!completedMap.ContainsKey(s.ExamId))
+                {
+                    completedMap[s.ExamId] = s.Id;
+                }
+            }
+            ViewBag.CompletedSessions = completedMap;
+
+            var studentExamModels = _mapper.Map<List<ExamModel>>(studentExams);
+            for (int i = 0; i < studentExams.Count; i++)
+            {
+                if (studentExams[i].Questions != null)
+                {
+                    studentExamModels[i].QuestionCount = studentExams[i].Questions!.Count(q => q.IsActive);
+                }
+            }
+
+            return View(studentExamModels);
         }
 
         public IActionResult Login()
@@ -74,44 +152,40 @@ namespace Online_sınav_platformu.Controllers
                 return View(model);
             }
 
-            var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-            var hashedPass = _userRepository.MD5Hash(model.Password, salt);
-            var user = _userRepository
-                .Where(s => s.UserName == model.UserName && s.Password == hashedPass)
-                .SingleOrDefault();
-
-            if (user == null || !user.IsActive)
+            var user = await _userManager.FindByNameAsync(model.UserName);
+            if (user == null)
             {
-                _notyf.Error("Kullanıcı Adı veya Parola Geçersizdir!");
+                _notyf.Error("Girilen Kullanıcı Adı Kayıtlı Değildir!");
                 return View(model);
             }
 
-            var claims = new List<Claim>
+            var signInResult = await _signInManager.PasswordSignInAsync(user, model.Password, model.KeepMe, true);
+            if (signInResult.Succeeded)
             {
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim("UserName", user.UserName),
-                new Claim("PhotoUrl", user.PhotoUrl),
-                new Claim("Email", user.Email)
-            };
+                var userClaims = await _userManager.GetClaimsAsync(user);
+                var photoClaims = userClaims.Where(c => c.Type == "PhotoUrl").ToList();
+                if (photoClaims.Count > 0)
+                {
+                    await _userManager.RemoveClaimsAsync(user, photoClaims);
+                }
+                await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", user.PhotoUrl ?? "no-img.png"));
+                await _signInManager.RefreshSignInAsync(user);
 
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-            var properties = new AuthenticationProperties
-            {
-                AllowRefresh = true,
-                IsPersistent = model.KeepMe
-            };
-
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
-
-            if (user.Role == "Admin")
-            {
-                return RedirectToAction("Index", "Admin");
+                if (await _userManager.IsInRoleAsync(user, "Admin"))
+                {
+                    return RedirectToAction("Index", "Admin");
+                }
+                return RedirectToAction("Index", "Home");
             }
 
-            return RedirectToAction("Index", "Home");
+            if (signInResult.IsLockedOut)
+            {
+                _notyf.Error("Kullanıcı Girişi " + user.LockoutEnd + " kadar kısıtlanmıştır!");
+                return View(model);
+            }
+
+            _notyf.Error("Geçersiz Kullanıcı Adı veya Parola! Başarısız Giriş Sayısı: " + await _userManager.GetAccessFailedCountAsync(user) + "/3");
+            return View(model);
         }
 
         public IActionResult Register()
@@ -139,63 +213,54 @@ namespace Online_sınav_platformu.Controllers
                 return View(model);
             }
 
-            if (_userRepository.Where(s => s.UserName == model.UserName).Any())
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-
-            if (_userRepository.Where(s => s.Email == model.Email).Any())
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
-
             var photoUrl = "no-img.png";
             if (model.PhotoFile != null)
             {
                 var rootFolder = _fileProvider.GetDirectoryContents("wwwroot");
-                var userPhotosDir = rootFolder.First(x => x.Name == "userPhotos").PhysicalPath!;
                 var filename = Guid.NewGuid().ToString() + Path.GetExtension(model.PhotoFile.FileName);
-                var photoPath = Path.Combine(userPhotosDir, filename);
+                var photoPath = Path.Combine(rootFolder.First(x => x.Name == "userPhotos").PhysicalPath!, filename);
                 using var stream = new FileStream(photoPath, FileMode.Create);
                 await model.PhotoFile.CopyToAsync(stream);
                 photoUrl = filename;
             }
 
-            var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-            var now = DateTime.Now;
-            var user = new User
+            var newUser = new AppUser
             {
-                FullName = model.FullName,
                 UserName = model.UserName,
-                Password = _userRepository.MD5Hash(model.Password, salt),
                 Email = model.Email,
-                PhotoUrl = photoUrl,
-                Role = "Uye",
-                IsActive = true,
-                Created = now,
-                Updated = now
+                FullName = model.FullName,
+                PhotoUrl = photoUrl
             };
 
-            await _userRepository.AddAsync(user);
-            _notyf.Success("Üye Kaydı Yapılmıştır. Oturum Açınız.");
+            var identityResult = await _userManager.CreateAsync(newUser, model.Password);
+            if (!identityResult.Succeeded)
+            {
+                foreach (var item in identityResult.Errors)
+                {
+                    ModelState.AddModelError("", item.Description);
+                    _notyf.Error(item.Description);
+                }
+                return View(model);
+            }
 
+            var roleExist = await _roleManager.RoleExistsAsync("Uye");
+            if (!roleExist)
+            {
+                await _roleManager.CreateAsync(new AppRole { Name = "Uye" });
+            }
+
+            await _userManager.AddToRoleAsync(newUser, "Uye");
+            _notyf.Success("Üye Kaydı Yapılmıştır. Oturum Açınız.");
             return RedirectToAction("Login");
         }
 
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await _signInManager.SignOutAsync();
             return RedirectToAction("Login");
         }
 
         public IActionResult AccessDenied()
-        {
-            return View();
-        }
-
-        public IActionResult Privacy()
         {
             return View();
         }

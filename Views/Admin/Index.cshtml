@@ -13,8 +13,10 @@
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam Ders</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.CourseCount</div>
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            <a asp-controller="Course" asp-action="Index">Toplam Ders</a>
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="courseCount">@ViewBag.CourseCount</div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-book fa-2x text-gray-300"></i>
@@ -29,8 +31,10 @@
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Toplam Sınav</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.ExamCount</div>
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            <a asp-controller="Exam" asp-action="Index">Toplam Sınav</a>
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="examCount">@ViewBag.ExamCount</div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-file-alt fa-2x text-gray-300"></i>
@@ -45,11 +49,13 @@
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Toplam Soru</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.QuestionCount</div>
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            <a asp-controller="ExamMonitor" asp-action="Index">Aktif Oturum</a>
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="activeSessionCount">@ViewBag.ActiveSessionCount</div>
                     </div>
                     <div class="col-auto">
-                        <i class="fas fa-question-circle fa-2x text-gray-300"></i>
+                        <i class="fas fa-desktop fa-2x text-gray-300"></i>
                     </div>
                 </div>
             </div>
@@ -61,8 +67,10 @@
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Toplam Üye</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.UserCount</div>
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            <a asp-controller="User" asp-action="Index">Toplam Üye</a>
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="userCount">@ViewBag.UserCount</div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-users fa-2x text-gray-300"></i>
@@ -73,13 +81,19 @@
     </div>
 </div>
 
+<div class="row">
+    <div class="col-md-6">
+        <div id="divResult" style="display:none;"></div>
+    </div>
+</div>
+
 <h5 class="mt-3 mb-3 text-gray-800">Son Eklenen Sınavlar</h5>
-<table class="table table-bordered table-hover">
+<table class="table">
     <thead>
         <tr>
             <th>Sınav Başlığı</th>
             <th>Ders</th>
-            <th>Süre (Dk)</th>
+            <th>Süre</th>
             <th>Geçme Notu</th>
             <th>Durumu</th>
         </tr>
@@ -106,3 +120,42 @@
         }
     </tbody>
 </table>
+
+@section Scripts{
+    <script>
+        var connectionHub = new signalR.HubConnectionBuilder()
+            .withUrl("/general-hub")
+            .configureLogging(signalR.LogLevel.Information)
+            .build();
+
+        function showHubMessage(msg) {
+            $("#divResult")
+                .show()
+                .removeClass()
+                .addClass("alert alert-info")
+                .text(msg)
+                .fadeOut(5000);
+        }
+
+        connectionHub.on("onCourseChange", function (count, msg) {
+            $("#courseCount").html(count);
+            showHubMessage(msg);
+        });
+
+        connectionHub.on("onExamChange", function (count, msg) {
+            $("#examCount").html(count);
+            showHubMessage(msg);
+        });
+
+        connectionHub.on("onSessionUpdate", function (count, msg) {
+            $("#activeSessionCount").html(count);
+            showHubMessage(msg);
+        });
+
+        connectionHub.start().then(function () {
+            console.log("SignalR Bağlantısı Başarılı");
+        }, function () {
+            console.log("SignalR Bağlantısı Hatalı");
+        });
+    </script>
+}

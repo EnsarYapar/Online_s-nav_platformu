@@ -31,19 +31,6 @@
                 <span class="text-danger" asp-validation-for="Password"></span>
             </div>
             <div class="mb-3">
-                <label asp-for="Role"></label>
-                <select asp-for="Role" class="form-control">
-                    <option value="Uye">Normal Üye</option>
-                    <option value="Admin">Yönetici Üye</option>
-                </select>
-                <span class="text-danger" asp-validation-for="Role"></span>
-            </div>
-            <div class="mb-3">
-                <input asp-for="IsActive" class="form-check-inline" />
-                <label asp-for="IsActive"></label>
-                <span class="text-danger" asp-validation-for="IsActive"></span>
-            </div>
-            <div class="mb-3">
                 <input type="submit" value="Kaydet" class="btn btn-sm btn-primary" />
                 <a asp-action="Index" class="btn btn-sm btn-secondary">Vazgeç</a>
             </div>

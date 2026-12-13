@@ -2,82 +2,96 @@
     ViewData["Title"] = "Ana Sayfa";
     var courses = ViewBag.Courses as List<CourseModel> ?? new List<CourseModel>();
     int? selectedCourseId = ViewBag.SelectedCourseId as int?;
+    var completedSessions = ViewBag.CompletedSessions as Dictionary<int, int> ?? new Dictionary<int, int>();
     var now = DateTime.Now;
 }
 @model List<ExamModel>
 
-<div class="mb-4">
-    <h2 class="fw-bold">Dersler ve Aktif Sınavlar</h2>
-    <p class="text-muted">Katılmak istediğiniz dersin sınavını seçerek sınava başlayabilirsiniz.</p>
-</div>
+@if (User.Identity == null || !User.Identity.IsAuthenticated)
+{
+    <div class="card col-md-6 mx-auto my-5 shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <strong>Online Sınav Portalına Hoş Geldiniz</strong>
+        </div>
+        <div class="card-body">
+            <p class="mb-3">Size atanan sınavları görmek ve sınava katılmak için lütfen oturum açınız veya yeni üye kaydı oluşturunuz.</p>
+            <a asp-controller="Home" asp-action="Login" class="btn btn-primary btn-sm">Oturum Aç</a>
+            <a asp-controller="Home" asp-action="Register" class="btn btn-outline-primary btn-sm">Kayıt Ol</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <h3>@(User.IsInRole("Admin") ? "Tüm Aktif Sınavlar" : "Atanan Sınavlarım")</h3>
+        <p class="text-muted">Katılmak istediğiniz dersin sınavını seçerek sınava başlayabilirsiniz.</p>
+    </div>
 
-<div class="mb-4">
-    <div class="d-flex flex-wrap gap-2">
+    <div class="mb-3">
         <a asp-action="Index" asp-route-courseId=""
-           class="btn btn-sm @(selectedCourseId == null ? "btn-primary" : "btn-outline-primary")">
+           class="btn btn-sm @(selectedCourseId == null ? "btn-primary" : "btn-outline-primary") mb-1">
             Tümü
         </a>
         @foreach (var course in courses)
         {
-            var isSelected = selectedCourseId == course.Id;
             <a asp-action="Index" asp-route-courseId="@course.Id"
-               class="btn btn-sm @(isSelected ? "btn-primary" : "btn-outline-primary")">
+               class="btn btn-sm @(selectedCourseId == course.Id ? "btn-primary" : "btn-outline-primary") mb-1">
                 @course.Code - @course.Name
             </a>
         }
     </div>
-</div>
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info">Seçili kritere uygun aktif sınav bulunmamaktadır.</div>
-}
-else
-{
-    <div class="row">
-        @foreach (var item in Model)
-        {
-            var inDateWindow = now >= item.StartDate && now <= item.EndDate;
-            var hasQuestions = item.QuestionCount > 0;
-            var canStart = inDateWindow && hasQuestions;
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info col-md-6">
+            @(User.IsInRole("Admin") ? "Seçili kritere uygun aktif sınav bulunmamaktadır." : "Size atanmış aktif sınav bulunmamaktadır.")
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var item in Model)
+            {
+                var inDateWindow = now >= item.StartDate && now <= item.EndDate;
+                var hasQuestions = item.QuestionCount > 0;
+                var canStart = inDateWindow && hasQuestions;
+                var isCompleted = completedSessions.ContainsKey(item.Id);
 
-            <div class="col-md-4 mb-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                        <span>@item.Title</span>
-                        @if (!string.IsNullOrEmpty(item.CourseName))
-                        {
-                            <span class="badge bg-light text-primary">@item.CourseName</span>
-                        }
-                    </div>
-                    <div class="card-body">
-                        <p class="card-text">@item.Description</p>
-                        <ul class="list-unstyled small text-muted mb-0">
-                            <li><strong>Süre:</strong> @item.DurationMinutes dakika</li>
-                            <li><strong>Soru Sayısı:</strong> @item.QuestionCount soru</li>
-                            <li><strong>Geçme Notu:</strong> @item.PassScore puan</li>
-                            <li><strong>Tarih:</strong> @item.StartDate.ToString("dd.MM.yyyy HH:mm") - @item.EndDate.ToString("dd.MM.yyyy HH:mm")</li>
-                        </ul>
-                    </div>
-                    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-                        <span class="badge bg-success">Aktif</span>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <a asp-controller="Admin" asp-action="Index" class="btn btn-primary btn-sm">Yönetim Paneli</a>
-                        }
-                        else if (canStart)
-                        {
-                            <a asp-controller="StudentExam" asp-action="Start" asp-route-id="@item.Id" class="btn btn-success btn-sm">Sınava Başla</a>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn btn-secondary btn-sm" disabled title="@(!hasQuestions ? "Aktif soru bulunmamaktadır" : "Sınav tarih aralığı dışındadır")">
-                                Sınava Başla
-                            </button>
-                        }
+                <div class="col-md-4">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <strong>@item.Title</strong>
+                            @if (!string.IsNullOrEmpty(item.CourseName))
+                            {
+                                <span class="badge bg-primary float-end">@item.CourseName</span>
+                            }
+                        </div>
+                        <div class="card-body">
+                            <p>@item.Description</p>
+                            <p class="mb-1 small text-muted">Süre: @item.DurationMinutes dk | Soru: @item.QuestionCount | Geçme: @item.PassScore</p>
+                            <p class="mb-0 small text-muted">@item.StartDate.ToString("dd.MM.yyyy") - @item.EndDate.ToString("dd.MM.yyyy")</p>
+                        </div>
+                        <div class="card-footer">
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-controller="Admin" asp-action="Index" class="btn btn-primary btn-sm">Yönetim Paneli</a>
+                            }
+                            else if (isCompleted)
+                            {
+                                <a asp-controller="StudentExam" asp-action="Result" asp-route-id="@completedSessions[item.Id]" class="btn btn-info btn-sm text-white">Sonucu Gör</a>
+                            }
+                            else if (canStart)
+                            {
+                                <a asp-controller="StudentExam" asp-action="Start" asp-route-id="@item.Id" class="btn btn-success btn-sm">Sınava Başla</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" disabled>Sınava Başla</button>
+                            }
+                        </div>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    }
 }

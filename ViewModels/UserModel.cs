@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Online_sınav_platformu.ViewModels
 {
-    public class UserModel : BaseModel
+    public class UserModel
     {
+        public string? Id { get; set; }
+
         [Display(Name = "Adı Soyadı")]
         [Required(ErrorMessage = "Adı Soyadı Giriniz!")]
         public string FullName { get; set; } = string.Empty;
@@ -19,10 +21,6 @@ namespace Online_sınav_platformu.ViewModels
 
         [Display(Name = "Parola")]
         public string? Password { get; set; }
-
-        [Display(Name = "Yetki")]
-        [Required(ErrorMessage = "Yetki Seçiniz!")]
-        public string Role { get; set; } = "Uye";
 
         [Display(Name = "Fotoğraf")]
         public string? PhotoUrl { get; set; }

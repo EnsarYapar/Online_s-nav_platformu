@@ -8,53 +8,51 @@
     <span>Dersler</span>
 }
 
-<a asp-action="Add" asp-controller="Course" class="btn btn-primary btn-sm mb-3">Ders Ekle</a>
+<a asp-action="Add" asp-controller="Course" class="btn btn-primary btn-sm mb-2">Ekle</a>
 
 @if (Model.Count == 0)
 {
-    <div class="alert alert-info col-md-6">Henüz ders eklenmemiştir.</div>
+    <div class="alert alert-danger col-md-4 mb-2">Henüz Ders Eklenmedi!</div>
 }
-else
-{
-    <table class="table table-bordered table-hover">
-        <thead>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Id</th>
+            <th>Ders Kodu</th>
+            <th>Ders Adı</th>
+            <th>Açıklama</th>
+            <th>Durumu</th>
+            <th>Eklenme</th>
+            <th>Güncellenme</th>
+            <th>Düzenle - Sil</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
             <tr>
-                <th>Id</th>
-                <th>Ders Kodu</th>
-                <th>Ders Adı</th>
-                <th>Açıklama</th>
-                <th>Durumu</th>
-                <th>Eklenme</th>
-                <th>Güncellenme</th>
-                <th>İşlemler</th>
+                <td>@item.Id</td>
+                <td>@item.Code</td>
+                <td>@item.Name</td>
+                <td>@item.Description</td>
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge bg-success text-white">Aktif</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger text-white">Pasif</span>
+                    }
+                </td>
+                <td>@item.Created.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@item.Updated.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>
+                    <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Sil</a>
+                </td>
             </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.Id</td>
-                    <td>@item.Code</td>
-                    <td>@item.Name</td>
-                    <td>@item.Description</td>
-                    <td>
-                        @if (item.IsActive)
-                        {
-                            <span class="badge bg-success text-white">Aktif</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger text-white">Pasif</span>
-                        }
-                    </td>
-                    <td>@item.Created.ToString("dd.MM.yyyy HH:mm")</td>
-                    <td>@item.Updated.ToString("dd.MM.yyyy HH:mm")</td>
-                    <td>
-                        <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Düzenle</a>
-                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm">Sil</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+        }
+    </tbody>
+</table>

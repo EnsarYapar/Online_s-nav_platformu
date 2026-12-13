@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Öğrenci Atama";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+@section CardHeader {
+    <span>Öğrenci Atama - @ViewBag.ExamTitle</span>
+}
+@model List<ExamAssignmentModel>
+
+<div class="row">
+    <div class="col-md-6">
+        <h5>Atanan Öğrenciler</h5>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Adı Soyadı</th>
+                    <th>Kullanıcı Adı</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    if (item.IsAssigned)
+                    {
+                        <tr>
+                            <td>@item.FullName</td>
+                            <td>@item.UserName</td>
+                            <td>
+                                <a asp-action="AssignDelete" asp-route-examId="@item.ExamId" asp-route-userId="@item.UserId" class="btn btn-danger btn-sm">Atamayı Kaldır</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-md-6">
+        <h5>Atanabilecek Öğrenciler</h5>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Adı Soyadı</th>
+                    <th>Kullanıcı Adı</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    if (!item.IsAssigned)
+                    {
+                        <tr>
+                            <td>@item.FullName</td>
+                            <td>@item.UserName</td>
+                            <td>
+                                <a asp-action="AssignAdd" asp-route-examId="@item.ExamId" asp-route-userId="@item.UserId" class="btn btn-primary btn-sm">Sınava Ata</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-secondary btn-sm mt-2">Sınavlara Dön</a>

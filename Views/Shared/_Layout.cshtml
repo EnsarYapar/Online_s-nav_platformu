@@ -6,7 +6,6 @@
     <title>@ViewData["Title"] - Online Sınav Portalı</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Online_sınav_platformu.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
@@ -26,6 +25,12 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+                            </li>
+                        }
+                        else if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="StudentExam" asp-action="MyResults">Sınav Sonuçlarım</a>
                             </li>
                         }
                     </ul>

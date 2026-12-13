@@ -2,6 +2,8 @@ using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Online_sınav_platformu.Hubs;
 using Online_sınav_platformu.Models;
 using Online_sınav_platformu.Repositories;
 using Online_sınav_platformu.ViewModels;
@@ -15,17 +17,20 @@ namespace Online_sınav_platformu.Controllers
         private readonly ExamRepository _examRepository;
         private readonly INotyfService _notyf;
         private readonly IMapper _mapper;
+        private readonly IHubContext<GeneralHub> _generalHub;
 
         public CourseController(
             CourseRepository courseRepository,
             ExamRepository examRepository,
             INotyfService notyf,
-            IMapper mapper)
+            IMapper mapper,
+            IHubContext<GeneralHub> generalHub)
         {
             _courseRepository = courseRepository;
             _examRepository = examRepository;
             _notyf = notyf;
             _mapper = mapper;
+            _generalHub = generalHub;
         }
 
         public async Task<IActionResult> Index()
@@ -35,13 +40,13 @@ namespace Online_sınav_platformu.Controllers
             return View(courseModels);
         }
 
-        [Authorize(Roles = "Admin")]
         public IActionResult Add()
         {
-            return View(new CourseModel { IsActive = true });
+            var model = new CourseModel();
+            model.IsActive = true;
+            return View(model);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Add(CourseModel model)
         {
@@ -54,11 +59,14 @@ namespace Online_sınav_platformu.Controllers
             course.Created = DateTime.Now;
             course.Updated = DateTime.Now;
             await _courseRepository.AddAsync(course);
+
+            var count = _courseRepository.GetAll().Count();
+            await _generalHub.Clients.All.SendAsync("onCourseChange", count, "Ders eklendi: " + course.Name);
+
             _notyf.Success("Ders Eklendi...");
             return RedirectToAction("Index");
         }
 
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(int id)
         {
             var course = await _courseRepository.GetByIdAsync(id);
@@ -71,7 +79,6 @@ namespace Online_sınav_platformu.Controllers
             return View(courseModel);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Update(CourseModel model)
         {
@@ -94,11 +101,14 @@ namespace Online_sınav_platformu.Controllers
             course.Updated = DateTime.Now;
 
             await _courseRepository.UpdateAsync(course);
+
+            var count = _courseRepository.GetAll().Count();
+            await _generalHub.Clients.All.SendAsync("onCourseChange", count, "Ders güncellendi: " + course.Name);
+
             _notyf.Success("Ders Güncellendi...");
             return RedirectToAction("Index");
         }
 
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var course = await _courseRepository.GetByIdAsync(id);
@@ -111,17 +121,21 @@ namespace Online_sınav_platformu.Controllers
             return View(courseModel);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Delete(CourseModel model)
         {
-            if (_examRepository.Where(e => e.CourseId == model.Id).Any())
+            var exams = await _examRepository.GetAllAsync();
+            if (exams.Count(e => e.CourseId == model.Id) > 0)
             {
                 _notyf.Error("Üzerinde Sınav Kayıtlı Olan Ders Silinemez!");
                 return RedirectToAction("Index");
             }
 
             await _courseRepository.DeleteAsync(model.Id);
+
+            var count = _courseRepository.GetAll().Count();
+            await _generalHub.Clients.All.SendAsync("onCourseChange", count, "Ders silindi.");
+
             _notyf.Success("Ders Silindi...");
             return RedirectToAction("Index");
         }

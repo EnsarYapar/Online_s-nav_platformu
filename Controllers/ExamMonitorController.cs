@@ -2,6 +2,8 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using Online_sınav_platformu.Models;
 using Online_sınav_platformu.Repositories;
 using Online_sınav_platformu.ViewModels;
 
@@ -13,21 +15,27 @@ namespace Online_sınav_platformu.Controllers
         private readonly ExamSessionRepository _examSessionRepository;
         private readonly ExamRepository _examRepository;
         private readonly IMapper _mapper;
+        ResultModel resultModel = new ResultModel();
 
-        public ExamMonitorController(
-            ExamSessionRepository examSessionRepository,
-            ExamRepository examRepository,
-            IMapper mapper)
+        public ExamMonitorController(ExamSessionRepository examSessionRepository, ExamRepository examRepository, IMapper mapper)
         {
             _examSessionRepository = examSessionRepository;
             _examRepository = examRepository;
             _mapper = mapper;
         }
 
+        private int CalculateRemainingMinutes(ExamSession session)
+        {
+            if (session.Exam == null) return 0;
+            var end = session.EndedAt ?? DateTime.Now;
+            var kalan = session.Exam.DurationMinutes - (int)(end - session.StartedAt).TotalMinutes;
+            return kalan > 0 ? kalan : 0;
+        }
+
         public async Task<IActionResult> Index()
         {
             var exams = await _examRepository.GetAllAsync();
-            ViewBag.Exams = exams.Select(e => new SelectListItem
+            ViewBag.Exams = exams.Select(e => new SelectListItem()
             {
                 Text = e.Title,
                 Value = e.Id.ToString()
@@ -38,96 +46,84 @@ namespace Online_sınav_platformu.Controllers
 
         public async Task<IActionResult> ListAjax(int? examId, string? status)
         {
-            var sessions = await _examSessionRepository.GetAllWithExamAsync(examId, status);
+            var query = _examSessionRepository.GetAll()
+                .Include(s => s.Exam)
+                .AsQueryable();
+
+            if (examId != null && examId > 0)
+            {
+                query = query.Where(s => s.ExamId == examId.Value);
+            }
+
+            if (!string.IsNullOrEmpty(status))
+            {
+                query = query.Where(s => s.Status == status);
+            }
+
+            var sessions = await query.OrderByDescending(s => s.LastActivityAt).ToListAsync();
             var sessionModels = _mapper.Map<List<ExamSessionModel>>(sessions);
+
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                sessionModels[i].RemainingMinutes = CalculateRemainingMinutes(sessions[i]);
+            }
+
             return Json(sessionModels);
         }
 
         public async Task<IActionResult> GetByIdAjax(int id)
         {
-            var session = await _examSessionRepository.GetByIdWithExamAsync(id);
+            var session = await _examSessionRepository.Where(s => s.Id == id)
+                .Include(s => s.Exam)
+                .FirstOrDefaultAsync();
+
             if (session == null)
             {
                 return Json(null);
             }
+
             var sessionModel = _mapper.Map<ExamSessionModel>(session);
+            sessionModel.RemainingMinutes = CalculateRemainingMinutes(session);
             return Json(sessionModel);
         }
 
         [HttpPost]
-        public async Task<IActionResult> WarnStudentAjax(int id, string? proctorNote)
+        public async Task<IActionResult> UpdateSessionAjax(int id, string? status, string? proctorNote)
         {
-            var result = new ResultModel();
             var session = await _examSessionRepository.GetByIdAsync(id);
             if (session == null)
             {
-                result.Status = false;
-                result.Message = "Oturum bulunamadı!";
-                return Json(result);
+                resultModel.Status = false;
+                resultModel.Message = "Oturum bulunamadı!";
+                return Json(resultModel);
             }
 
-            session.Status = "Uyarıldı";
-            if (!string.IsNullOrWhiteSpace(proctorNote))
+            if (status == "Uyarıldı" || status == "Sonlandırıldı")
             {
-                session.ProctorNote = string.IsNullOrWhiteSpace(session.ProctorNote)
-                    ? $"[Uyarı] {proctorNote}"
-                    : $"{session.ProctorNote} | [Uyarı] {proctorNote}";
+                session.Status = status;
+                var prefix = status == "Uyarıldı" ? "[Uyarı] " : "[Sonlandırıldı] ";
+                if (status == "Sonlandırıldı")
+                {
+                    session.EndedAt = DateTime.Now;
+                }
+                if (!string.IsNullOrWhiteSpace(proctorNote))
+                {
+                    session.ProctorNote = string.IsNullOrWhiteSpace(session.ProctorNote)
+                        ? prefix + proctorNote
+                        : session.ProctorNote + " | " + prefix + proctorNote;
+                }
+                resultModel.Message = status == "Uyarıldı" ? "Öğrenciye uyarı iletildi." : "Sınav oturumu sonlandırıldı.";
             }
+            else
+            {
+                session.ProctorNote = proctorNote;
+                resultModel.Message = "Gözetmen notu kaydedildi.";
+            }
+
             session.Updated = DateTime.Now;
-
             await _examSessionRepository.UpdateAsync(session);
-            result.Status = true;
-            result.Message = "Öğrenciye uyarı iletildi ve durum 'Uyarıldı' olarak güncellendi.";
-            return Json(result);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> TerminateSessionAjax(int id, string? proctorNote)
-        {
-            var result = new ResultModel();
-            var session = await _examSessionRepository.GetByIdAsync(id);
-            if (session == null)
-            {
-                result.Status = false;
-                result.Message = "Oturum bulunamadı!";
-                return Json(result);
-            }
-
-            session.Status = "Sonlandırıldı";
-            session.EndedAt = DateTime.Now;
-            if (!string.IsNullOrWhiteSpace(proctorNote))
-            {
-                session.ProctorNote = string.IsNullOrWhiteSpace(session.ProctorNote)
-                    ? $"[Sonlandırıldı] {proctorNote}"
-                    : $"{session.ProctorNote} | [Sonlandırıldı] {proctorNote}";
-            }
-            session.Updated = DateTime.Now;
-
-            await _examSessionRepository.UpdateAsync(session);
-            result.Status = true;
-            result.Message = "Sınav oturumu sonlandırıldı.";
-            return Json(result);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> SaveNoteAjax(int id, string? proctorNote)
-        {
-            var result = new ResultModel();
-            var session = await _examSessionRepository.GetByIdAsync(id);
-            if (session == null)
-            {
-                result.Status = false;
-                result.Message = "Oturum bulunamadı!";
-                return Json(result);
-            }
-
-            session.ProctorNote = proctorNote;
-            session.Updated = DateTime.Now;
-
-            await _examSessionRepository.UpdateAsync(session);
-            result.Status = true;
-            result.Message = "Gözetmen notu kaydedildi.";
-            return Json(result);
+            resultModel.Status = true;
+            return Json(resultModel);
         }
     }
 }

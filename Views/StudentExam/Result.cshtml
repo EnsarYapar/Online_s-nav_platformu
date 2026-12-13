@@ -10,63 +10,38 @@
 }
 @model ExamSessionModel
 
-<div class="row justify-content-center my-4">
+<div class="row justify-content-center">
     <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">@Model.ExamTitle - Sınav Sonucu</h5>
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>@Model.ExamTitle - Sınav Sonucu</strong>
                 @if (!string.IsNullOrEmpty(Model.CourseName))
                 {
-                    <span class="badge bg-light text-primary">@Model.CourseName</span>
+                    <span class="badge bg-primary float-end">@Model.CourseName</span>
                 }
             </div>
             <div class="card-body">
-                <div class="row mb-4 text-center">
-                    <div class="col-md-4 mb-2">
-                        <div class="p-3 border rounded bg-light">
-                            <div class="text-muted small">Alınan Puan</div>
-                            <div class="h3 fw-bold text-primary mb-0">@score / @maxScore</div>
-                            <small class="text-muted">Geçme Notu: @Model.ExamPassScore</small>
-                        </div>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <div class="p-3 border rounded bg-light">
-                            <div class="text-muted small">Başarı Durumu</div>
-                            <div class="mt-2">
-                                @if (isPassed)
-                                {
-                                    <span class="badge bg-success fs-6">Geçti</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-danger fs-6">Kaldı</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <div class="p-3 border rounded bg-light">
-                            <div class="text-muted small">Oturum Durumu</div>
-                            <div class="mt-2">
-                                @if (Model.Status == "Tamamlandı")
-                                {
-                                    <span class="badge bg-success fs-6">Tamamlandı</span>
-                                }
-                                else if (Model.Status == "Sonlandırıldı")
-                                {
-                                    <span class="badge bg-danger fs-6">Sonlandırıldı</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary fs-6">@Model.Status</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <p>
+                    <strong>Puan:</strong> @score / @maxScore (Geçme Notu: @Model.ExamPassScore)
+                </p>
+                <p>
+                    <strong>Başarı Durumu:</strong>
+                    @if (isPassed)
+                    {
+                        <span class="badge bg-success">Geçti</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Kaldı</span>
+                    }
+                </p>
+                <p>
+                    <strong>Oturum Durumu:</strong>
+                    <span class="badge bg-secondary">@Model.Status</span>
+                </p>
 
-                <table class="table table-bordered text-center">
-                    <thead class="table-light">
+                <table class="table">
+                    <thead>
                         <tr>
                             <th>Toplam Soru</th>
                             <th>Doğru</th>
@@ -76,22 +51,22 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td class="fw-bold">@Model.TotalQuestions</td>
-                            <td class="fw-bold text-success">@correct</td>
-                            <td class="fw-bold text-danger">@wrong</td>
-                            <td class="fw-bold text-secondary">@blank</td>
+                            <td>@Model.TotalQuestions</td>
+                            <td>@correct</td>
+                            <td>@wrong</td>
+                            <td>@blank</td>
                         </tr>
                     </tbody>
                 </table>
 
                 @if (!string.IsNullOrWhiteSpace(Model.ProctorNote))
                 {
-                    <div class="alert alert-warning mt-3 mb-0">
+                    <div class="alert alert-warning mb-0">
                         <strong>Gözetmen Notu:</strong> @Model.ProctorNote
                     </div>
                 }
             </div>
-            <div class="card-footer bg-white text-end">
+            <div class="card-footer">
                 <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm">Ana Sayfaya Dön</a>
             </div>
         </div>

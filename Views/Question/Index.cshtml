@@ -1,23 +1,21 @@
 @{
-    ViewData["Title"] = "Sorular (AJAX)";
+    ViewData["Title"] = "Sorular";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
 }
 @section CardHeader{
-    <span>Soru Yönetimi (AJAX)</span>
+    <span>Sorular (AJAX)</span>
 }
 
 <div class="row">
     <div class="col-md-8">
-        <div class="mb-3 row align-items-center">
-            <label class="col-sm-3 col-form-label font-weight-bold">Sınav Filtresi:</label>
-            <div class="col-sm-9">
-                <select class="form-control" id="cbExamFilter" asp-items="@ViewBag.Exams">
-                    <option value="">Tüm Sınavlar</option>
-                </select>
-            </div>
+        <div class="mb-3">
+            <label>Sınav Filtresi</label>
+            <select class="form-control" id="cbExamFilter" asp-items="@ViewBag.Exams">
+                <option value="">Tüm Sınavlar</option>
+            </select>
         </div>
 
-        <table class="table table-bordered table-hover" id="tbQuestions">
+        <table class="table" id="tbQuestions">
             <thead>
                 <tr>
                     <th>Sınav</th>
@@ -34,7 +32,7 @@
     </div>
     <div class="col-md-4">
         <h5 id="editTitle">Yeni Soru</h5>
-        <input type="hidden" id="txtId" value="0" />
+        <input type="hidden" id="txtId" />
 
         <div class="mb-2">
             <label>Sınav</label>
@@ -62,20 +60,18 @@
             <label>D Şıkkı</label>
             <input type="text" class="form-control" id="txtOptionD" />
         </div>
-        <div class="row">
-            <div class="col-md-6 mb-2">
-                <label>Doğru Seçenek</label>
-                <select class="form-control" id="cbCorrectOption">
-                    <option value="A">A</option>
-                    <option value="B">B</option>
-                    <option value="C">C</option>
-                    <option value="D">D</option>
-                </select>
-            </div>
-            <div class="col-md-6 mb-2">
-                <label>Puan</label>
-                <input type="number" class="form-control" id="txtPoints" value="10" min="1" max="100" />
-            </div>
+        <div class="mb-2">
+            <label>Doğru Seçenek</label>
+            <select class="form-control" id="cbCorrectOption">
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+            </select>
+        </div>
+        <div class="mb-2">
+            <label>Puan</label>
+            <input type="number" class="form-control" id="txtPoints" value="10" />
         </div>
         <div class="mb-3">
             <label>Durumu</label>
@@ -105,19 +101,18 @@
             GetQuestionList();
         });
 
-        $("#btnSave").click(function () {
-            var question = {
-                Id: $("#txtId").val(),
-                ExamId: $("#cbExamId").val(),
-                QuestionText: $("#txtQuestionText").val(),
-                OptionA: $("#txtOptionA").val(),
-                OptionB: $("#txtOptionB").val(),
-                OptionC: $("#txtOptionC").val(),
-                OptionD: $("#txtOptionD").val(),
-                CorrectOption: $("#cbCorrectOption").val(),
-                Points: $("#txtPoints").val(),
-                IsActive: $("#cbIsActive").val() == "true"
-            };
+        $("#btnSave").click(function () 
+            var question = new Object();
+            question.Id = $("#txtId").val();
+            question.ExamId = $("#cbExamId").val();
+            question.QuestionText = $("#txtQuestionText").val();
+            question.OptionA = $("#txtOptionA").val();
+            question.OptionB = $("#txtOptionB").val();
+            question.OptionC = $("#txtOptionC").val();
+            question.OptionD = $("#txtOptionD").val();
+            question.CorrectOption = $("#cbCorrectOption").val();
+            question.Points = $("#txtPoints").val();
+            question.IsActive = $("#cbIsActive").val() == "true";
 
             $.ajax({
                 url: "/Question/AddUpdateAjax",
@@ -142,7 +137,7 @@
                             .fadeOut(3000);
                     }
                 },
-                error: function () { }
+                error: function (e) { }
             });
         });
 
@@ -167,7 +162,7 @@
                     $("#txtPoints").val(d.points);
                     $("#cbIsActive").val(d.isActive ? "true" : "false");
                 },
-                error: function () { }
+                error: function (e) { }
             });
         });
 
@@ -211,19 +206,19 @@
                             .fadeOut(3000);
                     }
                 },
-                error: function () { }
+                error: function (e) { }
             });
         });
 
         function GetQuestionList() {
+            var examId = $("#cbExamFilter").val();
             $.ajax({
-                url: "/Question/ListAjax",
+                url: "/Question/ListAjax?examId=" + examId,
                 type: "GET",
-                data: { examId: $("#cbExamFilter").val() },
                 success: function (d) {
                     QuestionToTable(d);
                 },
-                error: function () { }
+                error: function (e) { }
             });
         }
 

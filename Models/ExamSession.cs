@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Online_sınav_platformu.Models
 {
     public class ExamSession : BaseEntity
@@ -5,7 +7,10 @@ namespace Online_sınav_platformu.Models
         public int ExamId { get; set; }
         public Exam? Exam { get; set; }
 
+        [StringLength(50)]
         public string StudentUserName { get; set; } = string.Empty;
+
+        [StringLength(100)]
         public string StudentFullName { get; set; } = string.Empty;
 
         public DateTime StartedAt { get; set; }
@@ -22,7 +27,10 @@ namespace Online_sınav_platformu.Models
         public int? WrongCount { get; set; }
         public bool? IsPassed { get; set; }
 
-        public string Status { get; set; } = "Devam Ediyor"; // "Devam Ediyor" | "Uyarıldı" | "Tamamlandı" | "Sonlandırıldı"
+        [StringLength(30)]
+        public string Status { get; set; } = "Devam Ediyor";
+
+        [StringLength(500)]
         public string? ProctorNote { get; set; }
     }
 }

@@ -22,6 +22,212 @@ namespace Online_sınav_platformu.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RoleId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RoleId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Online_sınav_platformu.Models.AppRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex")
+                        .HasFilter("[NormalizedName] IS NOT NULL");
+
+                    b.ToTable("AspNetRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Online_sınav_platformu.Models.AppUser", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhotoUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex")
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.ToTable("AspNetUsers", (string)null);
+                });
+
             modelBuilder.Entity("Online_sınav_platformu.Models.Course", b =>
                 {
                     b.Property<int>("Id")
@@ -32,20 +238,23 @@ namespace Online_sınav_platformu.Migrations
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("Updated")
                         .HasColumnType("datetime2");
@@ -59,41 +268,31 @@ namespace Online_sınav_platformu.Migrations
                         {
                             Id = 1,
                             Code = "BIL101",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "ASP.NET Core MVC, HTML5, CSS3 ve JavaScript temelleri",
+                            Created = new DateTime(2026, 11, 18, 10, 15, 0, 0, DateTimeKind.Unspecified),
+                            Description = "ASP.NET Core MVC ile web uygulama geliştirme",
                             IsActive = true,
-                            Name = "Web Programlama",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            Name = "İnternet Programcılığı",
+                            Updated = new DateTime(2026, 11, 18, 10, 15, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 2,
-                            Code = "BIL202",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "İlişkisel veritabanı tasarımı, SQL Server ve T-SQL sorguları",
+                            Code = "BIL204",
+                            Created = new DateTime(2026, 11, 19, 14, 30, 0, 0, DateTimeKind.Unspecified),
+                            Description = "SQL Server, tablo tasarımı ve temel sorgular",
                             IsActive = true,
-                            Name = "Veritabanı Yönetim Sistemleri",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            Name = "Veritabanı Yönetimi",
+                            Updated = new DateTime(2026, 11, 19, 14, 30, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 3,
-                            Code = "BIL303",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "C# ile sınıf tasarımı, kalıtım, polimorfizm ve arayüzler",
+                            Code = "BIL108",
+                            Created = new DateTime(2026, 11, 20, 11, 5, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Nesne yönelimli programlama temelleri",
                             IsActive = true,
-                            Name = "Nesne Yönelimli Programlama",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Code = "BIL404",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Ağaçlar, graflar, sıralama ve arama algoritmaları",
-                            IsActive = true,
-                            Name = "Algoritmalar ve Veri Yapıları",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            Name = "C# Programlama",
+                            Updated = new DateTime(2026, 11, 20, 11, 5, 0, 0, DateTimeKind.Unspecified)
                         });
                 });
 
@@ -113,7 +312,8 @@ namespace Online_sınav_platformu.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("int");
@@ -132,7 +332,8 @@ namespace Online_sınav_platformu.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<DateTime>("Updated")
                         .HasColumnType("datetime2");
@@ -148,72 +349,78 @@ namespace Online_sınav_platformu.Migrations
                         {
                             Id = 1,
                             CourseId = 1,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Controller, Routing, Razor Views ve Entity Framework Core konularını kapsayan temel değerlendirme sınavı.",
-                            DurationMinutes = 45,
-                            EndDate = new DateTime(2026, 12, 30, 18, 0, 0, 0, DateTimeKind.Unspecified),
+                            Created = new DateTime(2026, 11, 20, 15, 20, 0, 0, DateTimeKind.Unspecified),
+                            Description = "MVC yapısı, controller ve razor kullanımı",
+                            DurationMinutes = 40,
+                            EndDate = new DateTime(2027, 1, 31, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
-                            PassScore = 60,
-                            StartDate = new DateTime(2026, 11, 1, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "ASP.NET Core MVC Ara Sınavı",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            PassScore = 50,
+                            StartDate = new DateTime(2026, 11, 20, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            Title = "İnternet Programcılığı Vize",
+                            Updated = new DateTime(2026, 11, 20, 15, 20, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 2,
-                            CourseId = 1,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Ön yüz geliştirme, DOM manipülasyonu, semantik etiketler ve AJAX veri iletişimi değerlendirmesi.",
+                            CourseId = 2,
+                            Created = new DateTime(2026, 11, 21, 16, 40, 0, 0, DateTimeKind.Unspecified),
+                            Description = "SELECT, JOIN ve anahtar kavramları",
                             DurationMinutes = 30,
-                            EndDate = new DateTime(2026, 12, 25, 20, 0, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2027, 1, 31, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
                             PassScore = 50,
-                            StartDate = new DateTime(2026, 11, 5, 10, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "HTML5, CSS3 ve jQuery Quiz",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            StartDate = new DateTime(2026, 11, 21, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            Title = "SQL Temel Sorgular Testi",
+                            Updated = new DateTime(2026, 11, 21, 16, 40, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 3,
-                            CourseId = 2,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "1NF, 2NF, 3NF kuralları, JOIN türleri, kümeleme ve indeksleme stratejilerini ölçen veritabanı sınavı.",
-                            DurationMinutes = 60,
-                            EndDate = new DateTime(2026, 12, 28, 17, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsActive = true,
-                            PassScore = 65,
-                            StartDate = new DateTime(2026, 11, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "SQL Server ve Normalizasyon Sınavı",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 4,
                             CourseId = 3,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Kapsülleme, kalıtım, soyut sınıflar, arayüzler ve çok biçimlilik (polimorfizm) konularını kapsar.",
-                            DurationMinutes = 40,
-                            EndDate = new DateTime(2026, 12, 31, 18, 0, 0, 0, DateTimeKind.Unspecified),
-                            IsActive = true,
-                            PassScore = 70,
-                            StartDate = new DateTime(2026, 11, 15, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "C# OOP İlkeleri Değerlendirme",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 5,
-                            CourseId = 4,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Bağlı listeler, yığın (stack), kuyruk (queue), ikili arama ağaçları ve karmaşıklık analizi değerlendirmesi.",
-                            DurationMinutes = 50,
-                            EndDate = new DateTime(2027, 1, 15, 18, 0, 0, 0, DateTimeKind.Unspecified),
+                            Created = new DateTime(2026, 11, 22, 11, 10, 0, 0, DateTimeKind.Unspecified),
+                            Description = "Sınıf, kalıtım ve arayüz soruları",
+                            DurationMinutes = 25,
+                            EndDate = new DateTime(2027, 1, 31, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             IsActive = true,
                             PassScore = 60,
-                            StartDate = new DateTime(2026, 11, 20, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Title = "Veri Yapıları Final Hazırlık Testi",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            StartDate = new DateTime(2026, 11, 22, 10, 0, 0, 0, DateTimeKind.Unspecified),
+                            Title = "C# Nesne Yönelimli Quiz",
+                            Updated = new DateTime(2026, 11, 22, 11, 10, 0, 0, DateTimeKind.Unspecified)
                         });
+                });
+
+            modelBuilder.Entity("Online_sınav_platformu.Models.ExamAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ExamId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("Updated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ExamId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ExamAssignments");
                 });
 
             modelBuilder.Entity("Online_sınav_platformu.Models.ExamSession", b =>
@@ -252,7 +459,8 @@ namespace Online_sınav_platformu.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ProctorNote")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int?>("Score")
                         .HasColumnType("int");
@@ -262,15 +470,18 @@ namespace Online_sınav_platformu.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("StudentFullName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("StudentUserName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("TabSwitchCount")
                         .HasColumnType("int");
@@ -294,87 +505,40 @@ namespace Online_sınav_platformu.Migrations
                         new
                         {
                             Id = 1,
-                            AnsweredCount = 3,
-                            Created = new DateTime(2026, 11, 27, 10, 0, 0, 0, DateTimeKind.Unspecified),
+                            AnsweredCount = 1,
+                            Created = new DateTime(2026, 11, 27, 10, 5, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 1,
                             IsActive = true,
-                            LastActivityAt = new DateTime(2026, 11, 27, 10, 25, 0, 0, DateTimeKind.Unspecified),
-                            StartedAt = new DateTime(2026, 11, 27, 10, 0, 0, 0, DateTimeKind.Unspecified),
+                            LastActivityAt = new DateTime(2026, 11, 27, 10, 18, 0, 0, DateTimeKind.Unspecified),
+                            StartedAt = new DateTime(2026, 11, 27, 10, 5, 0, 0, DateTimeKind.Unspecified),
                             Status = "Devam Ediyor",
-                            StudentFullName = "Ahmet Yılmaz",
-                            StudentUserName = "uye",
+                            StudentFullName = "Can Aydın",
+                            StudentUserName = "ogrenci1",
                             TabSwitchCount = 1,
-                            TotalQuestions = 5,
-                            Updated = new DateTime(2026, 11, 27, 10, 25, 0, 0, DateTimeKind.Unspecified)
+                            TotalQuestions = 3,
+                            Updated = new DateTime(2026, 11, 27, 10, 18, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 2,
-                            AnsweredCount = 4,
-                            Created = new DateTime(2026, 11, 27, 9, 30, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 1,
-                            IsActive = true,
-                            LastActivityAt = new DateTime(2026, 11, 27, 10, 10, 0, 0, DateTimeKind.Unspecified),
-                            ProctorNote = "[Uyarı] Sekme değiştirme limiti aşıldı, ekran paylaşımı kontrol ediliyor.",
-                            StartedAt = new DateTime(2026, 11, 27, 9, 30, 0, 0, DateTimeKind.Unspecified),
-                            Status = "Uyarıldı",
-                            StudentFullName = "Ayşe Kaya",
-                            StudentUserName = "ayse",
-                            TabSwitchCount = 3,
-                            TotalQuestions = 5,
-                            Updated = new DateTime(2026, 11, 27, 10, 10, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 3,
-                            AnsweredCount = 5,
-                            Created = new DateTime(2026, 11, 27, 8, 45, 0, 0, DateTimeKind.Unspecified),
-                            EndedAt = new DateTime(2026, 11, 27, 9, 12, 0, 0, DateTimeKind.Unspecified),
+                            AnsweredCount = 3,
+                            CorrectCount = 2,
+                            Created = new DateTime(2026, 11, 25, 14, 10, 0, 0, DateTimeKind.Unspecified),
+                            EndedAt = new DateTime(2026, 11, 25, 14, 28, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 2,
                             IsActive = true,
-                            LastActivityAt = new DateTime(2026, 11, 27, 9, 12, 0, 0, DateTimeKind.Unspecified),
-                            ProctorNote = "Sınav süresinde ve ihlalsiz başarıyla tamamlandı.",
-                            StartedAt = new DateTime(2026, 11, 27, 8, 45, 0, 0, DateTimeKind.Unspecified),
+                            IsPassed = true,
+                            LastActivityAt = new DateTime(2026, 11, 25, 14, 28, 0, 0, DateTimeKind.Unspecified),
+                            MaxScore = 100,
+                            Score = 70,
+                            StartedAt = new DateTime(2026, 11, 25, 14, 10, 0, 0, DateTimeKind.Unspecified),
                             Status = "Tamamlandı",
-                            StudentFullName = "Mehmet Demir",
-                            StudentUserName = "mehmet",
+                            StudentFullName = "Elif Karahan",
+                            StudentUserName = "ogrenci2",
                             TabSwitchCount = 0,
-                            TotalQuestions = 5,
-                            Updated = new DateTime(2026, 11, 27, 9, 12, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 4,
-                            AnsweredCount = 2,
-                            Created = new DateTime(2026, 11, 27, 10, 15, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 3,
-                            IsActive = true,
-                            LastActivityAt = new DateTime(2026, 11, 27, 10, 28, 0, 0, DateTimeKind.Unspecified),
-                            StartedAt = new DateTime(2026, 11, 27, 10, 15, 0, 0, DateTimeKind.Unspecified),
-                            Status = "Devam Ediyor",
-                            StudentFullName = "Zeynep Çelik",
-                            StudentUserName = "zeynep",
-                            TabSwitchCount = 0,
-                            TotalQuestions = 5,
-                            Updated = new DateTime(2026, 11, 27, 10, 28, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 5,
-                            AnsweredCount = 2,
-                            Created = new DateTime(2026, 11, 26, 14, 0, 0, 0, DateTimeKind.Unspecified),
-                            EndedAt = new DateTime(2026, 11, 26, 14, 20, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 4,
-                            IsActive = true,
-                            LastActivityAt = new DateTime(2026, 11, 26, 14, 20, 0, 0, DateTimeKind.Unspecified),
-                            ProctorNote = "[Sonlandırıldı] Sınav kuralları ihlal edildiği ve uyarıya yanıt verilmediği için gözetmen tarafından sonlandırıldı.",
-                            StartedAt = new DateTime(2026, 11, 26, 14, 0, 0, 0, DateTimeKind.Unspecified),
-                            Status = "Sonlandırıldı",
-                            StudentFullName = "Ayşe Kaya",
-                            StudentUserName = "ayse",
-                            TabSwitchCount = 4,
-                            TotalQuestions = 5,
-                            Updated = new DateTime(2026, 11, 26, 14, 20, 0, 0, DateTimeKind.Unspecified)
+                            TotalQuestions = 3,
+                            Updated = new DateTime(2026, 11, 25, 14, 28, 0, 0, DateTimeKind.Unspecified),
+                            WrongCount = 1
                         });
                 });
 
@@ -388,7 +552,8 @@ namespace Online_sınav_platformu.Migrations
 
                     b.Property<string>("CorrectOption")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
 
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
@@ -401,26 +566,31 @@ namespace Online_sınav_platformu.Migrations
 
                     b.Property<string>("OptionA")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("OptionB")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("OptionC")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("OptionD")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<int>("Points")
                         .HasColumnType("int");
 
                     b.Property<string>("QuestionText")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTime>("Updated")
                         .HasColumnType("datetime2");
@@ -436,490 +606,188 @@ namespace Online_sınav_platformu.Migrations
                         {
                             Id = 1,
                             CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            Created = new DateTime(2026, 11, 21, 10, 0, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 1,
                             IsActive = true,
                             OptionA = "View",
                             OptionB = "Controller",
                             OptionC = "Model",
-                            OptionD = "DbContext",
-                            Points = 20,
-                            QuestionText = "ASP.NET Core MVC mimarisinde kullanıcı isteklerini ilk karşılayan bileşen hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionD = "Layout",
+                            Points = 30,
+                            QuestionText = "MVC yapısında kullanıcı isteğini ilk karşılayan bölüm hangisidir?",
+                            Updated = new DateTime(2026, 11, 21, 10, 0, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 2,
                             CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 1,
-                            IsActive = true,
-                            OptionA = "dotnet ef database update",
-                            OptionB = "dotnet restore",
-                            OptionC = "dotnet publish",
-                            OptionD = "dotnet clean",
-                            Points = 20,
-                            QuestionText = "Entity Framework Core'da veritabanı şemasını kod üzerinden güncellemek için hangi komut kullanılır?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 3,
-                            CorrectOption = "C",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 1,
-                            IsActive = true,
-                            OptionA = "AddSingleton",
-                            OptionB = "AddTransient",
-                            OptionC = "AddScoped",
-                            OptionD = "AddMemoryCache",
-                            Points = 20,
-                            QuestionText = "Program.cs içinde her HTTP isteği için yeni bir örnek oluşturan yaşam döngüsü metodu hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 9,
-                            CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            Created = new DateTime(2026, 11, 21, 10, 5, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 1,
                             IsActive = true,
                             OptionA = "@",
                             OptionB = "#",
                             OptionC = "$",
-                            OptionD = "&",
-                            Points = 20,
-                            QuestionText = "ASP.NET Core MVC'de Razor görünümlerinde C# kod bloklarını başlatmak için hangi sembol kullanılır?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionD = "%",
+                            Points = 30,
+                            QuestionText = "Razor sayfasında C# kodu yazmak için hangi işaret kullanılır?",
+                            Updated = new DateTime(2026, 11, 21, 10, 5, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
-                            Id = 10,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            Id = 3,
+                            CorrectOption = "C",
+                            Created = new DateTime(2026, 11, 21, 10, 12, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 1,
                             IsActive = true,
-                            OptionA = "Request.IsValid",
-                            OptionB = "ModelState.IsValid",
-                            OptionC = "Model.Check()",
-                            OptionD = "Validation.Success",
-                            Points = 20,
-                            QuestionText = "Bir Controller eyleminde gönderilen form verilerinin doğrulama kurallarına uygunluğunu kontrol eden özellik hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionA = "$.hide()",
+                            OptionB = "$.css()",
+                            OptionC = "$.ajax()",
+                            OptionD = "$.val()",
+                            Points = 40,
+                            QuestionText = "Sayfa yenilenmeden sunucuya istek atmak için jQuery'de hangisi kullanılır?",
+                            Updated = new DateTime(2026, 11, 21, 10, 12, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 4,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            CorrectOption = "D",
+                            Created = new DateTime(2026, 11, 22, 13, 0, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 2,
                             IsActive = true,
-                            OptionA = "$.css()",
-                            OptionB = "$.ajax()",
-                            OptionC = "$.hide()",
-                            OptionD = "$.append()",
-                            Points = 20,
-                            QuestionText = "jQuery ile sunucuya asenkron HTTP isteği göndermek için hangi metot kullanılır?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionA = "INSERT",
+                            OptionB = "UPDATE",
+                            OptionC = "DELETE",
+                            OptionD = "SELECT",
+                            Points = 30,
+                            QuestionText = "Tablodan kayıt okumak için hangi SQL komutu yazılır?",
+                            Updated = new DateTime(2026, 11, 22, 13, 0, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 5,
-                            CorrectOption = "C",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 2,
-                            IsActive = true,
-                            OptionA = "<section>",
-                            OptionB = "<article>",
-                            OptionC = "<nav>",
-                            OptionD = "<aside>",
-                            Points = 20,
-                            QuestionText = "HTML5'te sayfa içi gezinme bağlantılarını tanımlamak için kullanılan semantik etiket hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 11,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 2,
-                            IsActive = true,
-                            OptionA = "float",
-                            OptionB = "z-index",
-                            OptionC = "display",
-                            OptionD = "overflow",
-                            Points = 20,
-                            QuestionText = "CSS'te çakışan öğelerin dikey yığınlama sırasını (ön-arka ilişkisi) belirleyen özellik hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 12,
                             CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            Created = new DateTime(2026, 11, 22, 13, 6, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 2,
                             IsActive = true,
-                            OptionA = ".hide()",
-                            OptionB = ".remove()",
-                            OptionC = ".close()",
-                            OptionD = ".invisible()",
-                            Points = 20,
-                            QuestionText = "jQuery'de seçilen bir HTML öğesini sayfada görünmez yapmak için hangi fonksiyon kullanılır?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 13,
-                            CorrectOption = "C",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 2,
-                            IsActive = true,
-                            OptionA = "GET",
-                            OptionB = "HEAD",
-                            OptionC = "POST",
-                            OptionD = "TRACE",
-                            Points = 20,
-                            QuestionText = "HTML form verilerinin URL adres çubuğunda görünmeden güvenli bir gövdede gönderilmesini sağlayan HTTP yöntemi hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionA = "PRIMARY KEY",
+                            OptionB = "FOREIGN KEY",
+                            OptionC = "DEFAULT",
+                            OptionD = "CHECK",
+                            Points = 30,
+                            QuestionText = "Tablodaki satırları tekil olarak ayıran anahtar hangisidir?",
+                            Updated = new DateTime(2026, 11, 22, 13, 6, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 6,
-                            CorrectOption = "D",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 3,
+                            CorrectOption = "B",
+                            Created = new DateTime(2026, 11, 22, 13, 15, 0, 0, DateTimeKind.Unspecified),
+                            ExamId = 2,
                             IsActive = true,
                             OptionA = "LEFT JOIN",
-                            OptionB = "RIGHT JOIN",
-                            OptionC = "FULL OUTER JOIN",
-                            OptionD = "INNER JOIN",
-                            Points = 20,
-                            QuestionText = "İki tablo arasında yalnızca eşleşen kayıtları getiren SQL JOIN türü hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionB = "INNER JOIN",
+                            OptionC = "RIGHT JOIN",
+                            OptionD = "CROSS JOIN",
+                            Points = 40,
+                            QuestionText = "İki tabloda sadece eşleşen satırları getiren JOIN hangisidir?",
+                            Updated = new DateTime(2026, 11, 22, 13, 15, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 7,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            CorrectOption = "C",
+                            Created = new DateTime(2026, 11, 23, 16, 0, 0, 0, DateTimeKind.Unspecified),
                             ExamId = 3,
                             IsActive = true,
-                            OptionA = "FOREIGN KEY",
-                            OptionB = "PRIMARY KEY",
-                            OptionC = "CHECK",
-                            OptionD = "DEFAULT",
-                            Points = 20,
-                            QuestionText = "Bir tabloda her satırı benzersiz şekilde tanımlayan kısıtlama hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 14,
-                            CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 3,
-                            IsActive = true,
-                            OptionA = "1NF",
-                            OptionB = "2NF",
-                            OptionC = "3NF",
-                            OptionD = "BCNF",
-                            Points = 20,
-                            QuestionText = "Veritabanı normalizasyonunda her sütunun bölünemez (atomik) değer içermesini şart koşan normal form hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 15,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 3,
-                            IsActive = true,
-                            OptionA = "INSERT - INTO",
-                            OptionB = "SELECT - WHERE",
-                            OptionC = "UPDATE - SET",
-                            OptionD = "ALTER - DROP",
-                            Points = 20,
-                            QuestionText = "Bir tablodan belirli kriterlere uyan kayıtları seçip getirmek için hangi iki SQL ifadesi birlikte kullanılır?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 16,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 3,
-                            IsActive = true,
-                            OptionA = "ORDER BY",
-                            OptionB = "GROUP BY",
-                            OptionC = "HAVING ONLY",
-                            OptionD = "DISTINCT ROW",
-                            Points = 20,
-                            QuestionText = "SQL sorgularında toplama fonksiyonları (COUNT, SUM, AVG) kullanılırken verileri belirli sütunlara göre gruplamak için hangi ifade kullanılır?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionA = "->",
+                            OptionB = "::",
+                            OptionC = ":",
+                            OptionD = "=>",
+                            Points = 30,
+                            QuestionText = "C# dilinde bir sınıftan miras almak için hangi işaret kullanılır?",
+                            Updated = new DateTime(2026, 11, 23, 16, 0, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
                             Id = 8,
-                            CorrectOption = "C",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 4,
-                            IsActive = true,
-                            OptionA = "::",
-                            OptionB = "->",
-                            OptionC = ":",
-                            OptionD = "=>",
-                            Points = 20,
-                            QuestionText = "C# dilinde bir sınıfın başka bir sınıftan miras almasını sağlayan operatör hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 17,
-                            CorrectOption = "C",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 4,
-                            IsActive = true,
-                            OptionA = "sealed",
-                            OptionB = "static",
-                            OptionC = "abstract",
-                            OptionD = "virtual",
-                            Points = 20,
-                            QuestionText = "C# dilinde bir sınıfın new ile doğrudan örneğinin oluşturulmasını engelleyen ve yalnızca temel sınıf olarak türetilmesini sağlayan anahtar kelime hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 18,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 4,
-                            IsActive = true,
-                            OptionA = "new",
-                            OptionB = "virtual",
-                            OptionC = "override",
-                            OptionD = "partial",
-                            Points = 20,
-                            QuestionText = "Bir metodun alt sınıflarda yeniden yazılabilmesi (override edilebilmesi) için üst sınıfta hangi anahtar kelimeyle işaretlenmesi gerekir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 19,
                             CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 4,
+                            Created = new DateTime(2026, 11, 23, 16, 8, 0, 0, DateTimeKind.Unspecified),
+                            ExamId = 3,
                             IsActive = true,
-                            OptionA = "Kapsülleme (Encapsulation)",
-                            OptionB = "Çok Biçimlilik (Polymorphism)",
-                            OptionC = "Kalıtım (Inheritance)",
-                            OptionD = "Soyutlama (Abstraction)",
-                            Points = 20,
-                            QuestionText = "Sınıf değişkenlerinin private yapılıp get/set özellikleri üzerinden kontrollü şekilde erişilmesini sağlayan OOP ilkesi hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            OptionA = "abstract",
+                            OptionB = "sealed",
+                            OptionC = "static",
+                            OptionD = "const",
+                            Points = 30,
+                            QuestionText = "Doğrudan new ile örneği oluşturulamayan sınıf hangisiyle tanımlanır?",
+                            Updated = new DateTime(2026, 11, 23, 16, 8, 0, 0, DateTimeKind.Unspecified)
                         },
                         new
                         {
-                            Id = 20,
+                            Id = 9,
                             CorrectOption = "D",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 4,
+                            Created = new DateTime(2026, 11, 23, 16, 14, 0, 0, DateTimeKind.Unspecified),
+                            ExamId = 3,
                             IsActive = true,
                             OptionA = "struct",
                             OptionB = "enum",
                             OptionC = "record",
                             OptionD = "interface",
-                            Points = 20,
-                            QuestionText = "C# dilinde çoklu kalıtım desteği yerine sınıfların uymak zorunda olduğu metot sözleşmelerini tanımlayan yapı hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 21,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 5,
-                            IsActive = true,
-                            OptionA = "Kuyruk (Queue)",
-                            OptionB = "Yığın (Stack)",
-                            OptionC = "İkili Ağaç (Binary Tree)",
-                            OptionD = "Çizge (Graph)",
-                            Points = 20,
-                            QuestionText = "Son giren ilk çıkar (LIFO - Last In First Out) mantığıyla çalışan temel doğrusal veri yapısı hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 22,
-                            CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 5,
-                            IsActive = true,
-                            OptionA = "Enqueue",
-                            OptionB = "Dequeue",
-                            OptionC = "Push",
-                            OptionD = "Pop",
-                            Points = 20,
-                            QuestionText = "İlk giren ilk çıkar (FIFO - First In First Out) prensibine göre çalışan kuyruk (Queue) yapısına eleman ekleme işlemine ne ad verilir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 23,
-                            CorrectOption = "C",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 5,
-                            IsActive = true,
-                            OptionA = "O(1)",
-                            OptionB = "O(n)",
-                            OptionC = "O(log n)",
-                            OptionD = "O(n^2)",
-                            Points = 20,
-                            QuestionText = "Sıralı bir dizide aranan bir değeri her adımda arama aralığını ikiye bölerek bulan ikili arama (Binary Search) algoritmasının en kötü durum zaman karmaşıklığı nedir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 24,
-                            CorrectOption = "B",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 5,
-                            IsActive = true,
-                            OptionA = "B-Tree",
-                            OptionB = "İkili Arama Ağacı (BST)",
-                            OptionC = "Kırmızı-Siyah Ağaç",
-                            OptionD = "Kuyruk Ağacı",
-                            Points = 20,
-                            QuestionText = "Her düğümünün solundaki alt ağaçta kendisinden küçük, sağındaki alt ağaçta ise kendisinden büyük değerler barındıran ağaç türü hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
-                        },
-                        new
-                        {
-                            Id = 25,
-                            CorrectOption = "A",
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            ExamId = 5,
-                            IsActive = true,
-                            OptionA = "Bağlı Liste (Linked List)",
-                            OptionB = "Sabit Dizi (Array)",
-                            OptionC = "Karma Tablo (Hash Table)",
-                            OptionD = "İkili Yığın (Binary Heap)",
-                            Points = 20,
-                            QuestionText = "Elemanların bellekte ardışık yer kaplama zorunluluğu olmayan ve her elemanın bir sonraki elemanın referansını sakladığı veri yapısı hangisidir?",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified)
+                            Points = 40,
+                            QuestionText = "Sınıfların uygulaması gereken metotları tanımlayan yapı hangisidir?",
+                            Updated = new DateTime(2026, 11, 23, 16, 14, 0, 0, DateTimeKind.Unspecified)
                         });
                 });
 
-            modelBuilder.Entity("Online_sınav_platformu.Models.User", b =>
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                    b.HasOne("Online_sınav_platformu.Models.AppRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
+                {
+                    b.HasOne("Online_sınav_platformu.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 
-                    b.Property<DateTime>("Created")
-                        .HasColumnType("datetime2");
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
+                {
+                    b.HasOne("Online_sınav_platformu.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
+                {
+                    b.HasOne("Online_sınav_platformu.Models.AppRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.HasOne("Online_sınav_platformu.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Password")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PhotoUrl")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("Updated")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("UserName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Users");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "admin@sinavportal.com",
-                            FullName = "Sistem Yöneticisi",
-                            IsActive = true,
-                            Password = "3B412C763A00B67704BFE7339B4B96E3",
-                            PhotoUrl = "no-img.png",
-                            Role = "Admin",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "admin"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "uye@sinavportal.com",
-                            FullName = "Ahmet Yılmaz",
-                            IsActive = true,
-                            Password = "3B412C763A00B67704BFE7339B4B96E3",
-                            PhotoUrl = "no-img.png",
-                            Role = "Uye",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "uye"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "ayse@sinavportal.com",
-                            FullName = "Ayşe Kaya",
-                            IsActive = true,
-                            Password = "3B412C763A00B67704BFE7339B4B96E3",
-                            PhotoUrl = "no-img.png",
-                            Role = "Uye",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "ayse"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "mehmet@sinavportal.com",
-                            FullName = "Mehmet Demir",
-                            IsActive = true,
-                            Password = "3B412C763A00B67704BFE7339B4B96E3",
-                            PhotoUrl = "no-img.png",
-                            Role = "Uye",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "mehmet"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Created = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            Email = "zeynep@sinavportal.com",
-                            FullName = "Zeynep Çelik",
-                            IsActive = true,
-                            Password = "3B412C763A00B67704BFE7339B4B96E3",
-                            PhotoUrl = "no-img.png",
-                            Role = "Uye",
-                            Updated = new DateTime(2026, 1, 10, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            UserName = "zeynep"
-                        });
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.HasOne("Online_sınav_platformu.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Online_sınav_platformu.Models.Exam", b =>
@@ -931,6 +799,25 @@ namespace Online_sınav_platformu.Migrations
                         .IsRequired();
 
                     b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("Online_sınav_platformu.Models.ExamAssignment", b =>
+                {
+                    b.HasOne("Online_sınav_platformu.Models.Exam", "Exam")
+                        .WithMany()
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Online_sınav_platformu.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exam");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Online_sınav_platformu.Models.ExamSession", b =>

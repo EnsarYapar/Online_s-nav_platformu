@@ -1,8 +1,7 @@
 using AspNetCoreHero.ToastNotification.Abstractions;
 using AutoMapper;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -16,30 +15,36 @@ namespace Online_sınav_platformu.Controllers
     [Authorize]
     public class UserController : Controller
     {
-        private readonly UserRepository _userRepository;
         private readonly IMapper _mapper;
-        private readonly IConfiguration _config;
         private readonly INotyfService _notyf;
         private readonly IFileProvider _fileProvider;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly RoleManager<AppRole> _roleManager;
+        private readonly SignInManager<AppUser> _signInManager;
+        private readonly ExamAssignmentRepository _examAssignmentRepository;
 
         public UserController(
-            UserRepository userRepository,
             IMapper mapper,
-            IConfiguration config,
             INotyfService notyf,
-            IFileProvider fileProvider)
+            IFileProvider fileProvider,
+            UserManager<AppUser> userManager,
+            RoleManager<AppRole> roleManager,
+            SignInManager<AppUser> signInManager,
+            ExamAssignmentRepository examAssignmentRepository)
         {
-            _userRepository = userRepository;
             _mapper = mapper;
-            _config = config;
             _notyf = notyf;
             _fileProvider = fileProvider;
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _signInManager = signInManager;
+            _examAssignmentRepository = examAssignmentRepository;
         }
 
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Index()
         {
-            var users = await _userRepository.GetAllAsync();
+            var users = await _userManager.Users.ToListAsync();
             var userModels = _mapper.Map<List<UserModel>>(users);
             return View(userModels);
         }
@@ -47,7 +52,7 @@ namespace Online_sınav_platformu.Controllers
         [Authorize(Roles = "Admin")]
         public IActionResult Add()
         {
-            return View(new UserModel { IsActive = true, Role = "Uye" });
+            return View(new UserModel());
         }
 
         [Authorize(Roles = "Admin")]
@@ -56,7 +61,7 @@ namespace Online_sınav_platformu.Controllers
         {
             if (string.IsNullOrWhiteSpace(model.Password))
             {
-                ModelState.AddModelError(nameof(model.Password), "Parola Giriniz!");
+                ModelState.AddModelError("Password", "Parola Giriniz!");
             }
 
             if (!ModelState.IsValid)
@@ -64,49 +69,46 @@ namespace Online_sınav_platformu.Controllers
                 return View(model);
             }
 
-            if (_userRepository.Where(s => s.UserName == model.UserName).Any())
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-
-            if (_userRepository.Where(s => s.Email == model.Email).Any())
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
-
-            var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-            var now = DateTime.Now;
-            var user = new User
+            var user = new AppUser
             {
                 FullName = model.FullName,
                 UserName = model.UserName,
                 Email = model.Email,
-                Password = _userRepository.MD5Hash(model.Password!, salt),
-                Role = model.Role,
-                PhotoUrl = "no-img.png",
-                IsActive = model.IsActive,
-                Created = now,
-                Updated = now
+                PhotoUrl = "no-img.png"
             };
 
-            await _userRepository.AddAsync(user);
-            _notyf.Success("Üye Eklendi...");
+            var identityResult = await _userManager.CreateAsync(user, model.Password!);
+            if (!identityResult.Succeeded)
+            {
+                foreach (var item in identityResult.Errors)
+                {
+                    ModelState.AddModelError("", item.Description);
+                    _notyf.Error(item.Description);
+                }
+                return View(model);
+            }
+
+            if (!await _roleManager.RoleExistsAsync("Uye"))
+            {
+                await _roleManager.CreateAsync(new AppRole { Name = "Uye" });
+            }
+
+            await _userManager.AddToRoleAsync(user, "Uye");
+            _notyf.Success("Üye Eklendi");
             return RedirectToAction("Index");
         }
 
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Update(int id)
+        public async Task<IActionResult> Update(string id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id);
             if (user == null)
             {
                 _notyf.Error("Üye Bulunamadı!");
                 return RedirectToAction("Index");
             }
+
             var userModel = _mapper.Map<UserModel>(user);
-            userModel.Password = string.Empty;
             return View(userModel);
         }
 
@@ -114,57 +116,47 @@ namespace Online_sınav_platformu.Controllers
         [HttpPost]
         public async Task<IActionResult> Update(UserModel model)
         {
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid || string.IsNullOrEmpty(model.Id))
             {
                 return View(model);
             }
 
-            var user = await _userRepository.GetByIdAsync(model.Id);
+            var user = await _userManager.FindByIdAsync(model.Id);
             if (user == null)
             {
                 _notyf.Error("Üye Bulunamadı!");
                 return RedirectToAction("Index");
-            }
-
-            if (_userRepository.Where(s => s.UserName == model.UserName && s.Id != model.Id).Any())
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-
-            if (_userRepository.Where(s => s.Email == model.Email && s.Id != model.Id).Any())
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
             }
 
             user.FullName = model.FullName;
             user.UserName = model.UserName;
             user.Email = model.Email;
-            user.Role = model.Role;
-            user.IsActive = model.IsActive;
-            user.Updated = DateTime.Now;
 
-            if (!string.IsNullOrWhiteSpace(model.Password))
+            var identityResult = await _userManager.UpdateAsync(user);
+            if (!identityResult.Succeeded)
             {
-                var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-                user.Password = _userRepository.MD5Hash(model.Password, salt);
+                foreach (var item in identityResult.Errors)
+                {
+                    ModelState.AddModelError("", item.Description);
+                    _notyf.Error(item.Description);
+                }
+                return View(model);
             }
 
-            await _userRepository.UpdateAsync(user);
-            _notyf.Success("Üye Güncellendi...");
+            _notyf.Success("Üye Güncellendi");
             return RedirectToAction("Index");
         }
 
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(string id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id);
             if (user == null)
             {
                 _notyf.Error("Üye Bulunamadı!");
                 return RedirectToAction("Index");
             }
+
             var userModel = _mapper.Map<UserModel>(user);
             return View(userModel);
         }
@@ -173,60 +165,117 @@ namespace Online_sınav_platformu.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(UserModel model)
         {
-            var user = await _userRepository.GetByIdAsync(model.Id);
+            if (string.IsNullOrEmpty(model.Id))
+            {
+                return RedirectToAction("Index");
+            }
+
+            var user = await _userManager.FindByIdAsync(model.Id);
             if (user == null)
             {
                 _notyf.Error("Üye Bulunamadı!");
                 return RedirectToAction("Index");
             }
 
-            if (user.Role == "Admin")
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
                 _notyf.Error("Yönetici Üye Silinemez!");
                 return RedirectToAction("Index");
             }
 
-            await _userRepository.DeleteAsync(model.Id);
-            _notyf.Success("Üye Silindi...");
+            var assignments = await _examAssignmentRepository.Where(a => a.UserId == user.Id).ToListAsync();
+            foreach (var item in assignments)
+            {
+                await _examAssignmentRepository.DeleteAsync(item.Id);
+            }
+
+            await _userManager.DeleteAsync(user);
+            _notyf.Success("Üye Silindi");
             return RedirectToAction("Index");
+        }
+
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UserRole(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null)
+            {
+                _notyf.Error("Üye Bulunamadı!");
+                return RedirectToAction("Index");
+            }
+
+            ViewBag.UserFullName = user.FullName;
+            var roles = await _roleManager.Roles.ToListAsync();
+            var userRoleModels = new List<UserRoleModel>();
+            foreach (var role in roles)
+            {
+                var userRoleModel = new UserRoleModel
+                {
+                    UserId = id,
+                    RoleId = role.Id,
+                    RoleName = role.Name ?? "",
+                    IsInRole = await _userManager.IsInRoleAsync(user, role.Name ?? "")
+                };
+                userRoleModels.Add(userRoleModel);
+            }
+
+            return View(userRoleModels);
+        }
+
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UserRoleAdd(string id, string userId)
+        {
+            var role = await _roleManager.FindByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(userId);
+            if (role != null && user != null && role.Name != null)
+            {
+                await _userManager.AddToRoleAsync(user, role.Name);
+                _notyf.Success("Yetki Eklendi");
+            }
+
+            return RedirectToAction("UserRole", new { id = userId });
+        }
+
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UserRoleDelete(string id, string userId)
+        {
+            var role = await _roleManager.FindByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(userId);
+            if (role == null || user == null || role.Name == null)
+            {
+                return RedirectToAction("Index");
+            }
+
+            var currentUserId = _userManager.GetUserId(User);
+            if (user.Id == currentUserId && role.Name == "Admin")
+            {
+                _notyf.Error("Aktif oturumdaki yöneticinin Admin yetkisi kaldırılamaz!");
+                return RedirectToAction("UserRole", new { id = userId });
+            }
+
+            await _userManager.RemoveFromRoleAsync(user, role.Name);
+            _notyf.Success("Yetki Kaldırıldı");
+            return RedirectToAction("UserRole", new { id = userId });
         }
 
         public async Task<IActionResult> Profile()
         {
-            var userIdStr = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
-            User? user = null;
-            if (int.TryParse(userIdStr, out var userId))
-            {
-                user = await _userRepository.GetByIdAsync(userId);
-            }
-
-            if (user == null)
-            {
-                var userName = User.Claims.FirstOrDefault(c => c.Type == "UserName")?.Value;
-                user = await _userRepository.Where(s => s.UserName == userName).FirstOrDefaultAsync();
-            }
-
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
                 return RedirectToAction("Logout", "Home");
             }
 
             var userModel = _mapper.Map<RegisterModel>(user);
-            userModel.Password = string.Empty;
-            userModel.PasswordConfirm = string.Empty;
+            userModel.Password = "";
+            userModel.PasswordConfirm = "";
             return View(userModel);
         }
 
         [HttpPost]
         public async Task<IActionResult> Profile(RegisterModel model)
         {
-            var userIdStr = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
-            User? user = null;
-            if (int.TryParse(userIdStr, out var userId))
-            {
-                user = await _userRepository.GetByIdAsync(userId);
-            }
-
+            var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
                 return RedirectToAction("Logout", "Home");
@@ -248,57 +297,57 @@ namespace Online_sınav_platformu.Controllers
                 }
             }
 
-            if (_userRepository.Where(s => s.UserName == model.UserName && s.Id != user.Id).Any())
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-
-            if (_userRepository.Where(s => s.Email == model.Email && s.Id != user.Id).Any())
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
-
             user.FullName = model.FullName;
             user.UserName = model.UserName;
             user.Email = model.Email;
-            user.Updated = DateTime.Now;
 
             if (model.PhotoFile != null)
             {
                 var rootFolder = _fileProvider.GetDirectoryContents("wwwroot");
-                var userPhotosDir = rootFolder.First(x => x.Name == "userPhotos").PhysicalPath!;
                 var filename = Guid.NewGuid().ToString() + Path.GetExtension(model.PhotoFile.FileName);
-                var photoPath = Path.Combine(userPhotosDir, filename);
+                var photoPath = Path.Combine(rootFolder.First(x => x.Name == "userPhotos").PhysicalPath!, filename);
                 using var stream = new FileStream(photoPath, FileMode.Create);
                 await model.PhotoFile.CopyToAsync(stream);
                 user.PhotoUrl = filename;
             }
 
-            if (!string.IsNullOrWhiteSpace(model.Password))
+            var updateResult = await _userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
             {
-                var salt = _config.GetValue<string>("AppSettings:MD5Salt");
-                user.Password = _userRepository.MD5Hash(model.Password, salt);
+                foreach (var item in updateResult.Errors)
+                {
+                    ModelState.AddModelError("", item.Description);
+                    _notyf.Error(item.Description);
+                }
+                return View(model);
             }
 
-            await _userRepository.UpdateAsync(user);
-
-            var claims = new List<Claim>
+            if (!string.IsNullOrWhiteSpace(model.Password))
             {
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim("UserName", user.UserName),
-                new Claim("PhotoUrl", user.PhotoUrl),
-                new Claim("Email", user.Email)
-            };
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var passResult = await _userManager.ResetPasswordAsync(user, token, model.Password);
+                if (!passResult.Succeeded)
+                {
+                    foreach (var item in passResult.Errors)
+                    {
+                        ModelState.AddModelError("", item.Description);
+                        _notyf.Error(item.Description);
+                    }
+                    return View(model);
+                }
+            }
 
-            _notyf.Success("Kullanıcı Bilgileri Güncellendi.");
-            if (user.Role == "Admin")
+            var userClaims = await _userManager.GetClaimsAsync(user);
+            var photoClaims = userClaims.Where(c => c.Type == "PhotoUrl").ToList();
+            if (photoClaims.Count > 0)
+            {
+                await _userManager.RemoveClaimsAsync(user, photoClaims);
+            }
+            await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", user.PhotoUrl ?? "no-img.png"));
+            await _signInManager.RefreshSignInAsync(user);
+
+            _notyf.Success("Kullanıcı Bilgileri Güncellendi");
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
                 return RedirectToAction("Index", "Admin");
             }

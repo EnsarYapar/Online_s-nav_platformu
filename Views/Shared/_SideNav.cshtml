@@ -30,27 +30,24 @@
             <span>Sınavlar</span>
         </a>
     </li>
-    @if (User.IsInRole("Admin"))
-    {
-        <li class="nav-item">
-            <a class="nav-link" asp-controller="Question" asp-action="Index">
-                <i class="fas fa-fw fa-question-circle"></i>
-                <span>Sorular</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" asp-controller="ExamMonitor" asp-action="Index">
-                <i class="fas fa-fw fa-desktop"></i>
-                <span>Sınav Gözetimi</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" asp-controller="User" asp-action="Index">
-                <i class="fas fa-fw fa-users"></i>
-                <span>Üyeler</span>
-            </a>
-        </li>
-    }
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Question" asp-action="Index">
+            <i class="fas fa-fw fa-question-circle"></i>
+            <span>Sorular</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="ExamMonitor" asp-action="Index">
+            <i class="fas fa-fw fa-desktop"></i>
+            <span>Sınav Gözetimi</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="User" asp-action="Index">
+            <i class="fas fa-fw fa-users"></i>
+            <span>Üyeler</span>
+        </a>
+    </li>
 
     <hr class="sidebar-divider">
 

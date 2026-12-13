@@ -1,14 +1,14 @@
 @{
-    ViewData["Title"] = "Canlı Sınav Gözetimi";
+    ViewData["Title"] = "Sınav Gözetimi";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
 }
 @section CardHeader{
-    <span>Canlı Sınav Gözetimi (AJAX)</span>
+    <span>Sınav Gözetimi (AJAX)</span>
 }
 
 <div class="row">
     <div class="col-md-8">
-        <div class="row mb-3">
+        <div class="row mb-2">
             <div class="col-md-5 mb-2">
                 <select class="form-control form-control-sm" id="cbExamFilter" asp-items="@ViewBag.Exams">
                     <option value="">Tüm Sınavlar</option>
@@ -34,7 +34,7 @@
             </label>
         </div>
 
-        <table class="table table-bordered table-hover" id="tbSessions">
+        <table class="table" id="tbSessions">
             <thead>
                 <tr>
                     <th>Öğrenci</th>
@@ -62,15 +62,13 @@
             <label>Sınav</label>
             <input type="text" class="form-control" id="txtExam" readonly />
         </div>
-        <div class="row">
-            <div class="col-md-6 mb-2">
-                <label>Durum</label>
-                <input type="text" class="form-control" id="txtStatus" readonly />
-            </div>
-            <div class="col-md-6 mb-2">
-                <label>Sekme Geçişi</label>
-                <input type="text" class="form-control" id="txtTabSwitch" readonly />
-            </div>
+        <div class="mb-2">
+            <label>Durum</label>
+            <input type="text" class="form-control" id="txtStatus" readonly />
+        </div>
+        <div class="mb-2">
+            <label>Sekme Geçişi</label>
+            <input type="text" class="form-control" id="txtTabSwitch" readonly />
         </div>
         <div class="mb-3">
             <label>Gözetmen Notu / Uyarı</label>
@@ -79,7 +77,7 @@
         <div class="mb-3">
             <button class="btn btn-info btn-sm" id="btnSaveNote">Notu Kaydet</button>
             <button class="btn btn-warning btn-sm" id="btnWarn">Uyar</button>
-            <button class="btn btn-danger btn-sm" id="btnTerminate">Sınavı Sonlandır</button>
+            <button class="btn btn-danger btn-sm" id="btnTerminate">Sonlandır</button>
             <button class="btn btn-secondary btn-sm" id="btnCancel">Vazgeç</button>
         </div>
 
@@ -90,23 +88,23 @@
 @section Scripts{
     <script>
         var autoRefreshTimer = null;
-        LoadSessions();
+        GetSessionList();
         ResetForm();
 
         $("#cbExamFilter, #cbStatusFilter").change(function () {
-            LoadSessions();
+            GetSessionList();
         });
 
         $("#btnRefresh").click(function () {
-            LoadSessions();
+            GetSessionList();
         });
 
         $("#cbAutoRefresh").change(function () {
             if (this.checked) {
                 autoRefreshTimer = setInterval(function () {
-                    LoadSessions();
+                    GetSessionList();
                 }, 5000);
-            } else if (autoRefreshTimer != null) {
+            } else {
                 clearInterval(autoRefreshTimer);
                 autoRefreshTimer = null;
             }
@@ -126,12 +124,17 @@
                     $("#txtTabSwitch").val(s.tabSwitchCount);
                     $("#txtProctorNote").val(s.proctorNote || "");
 
-                    var isFinished = s.status == "Tamamlandı" || s.status == "Sonlandırıldı";
                     $("#btnSaveNote").show();
                     $("#btnCancel").show();
-                    $("#btnWarn").toggle(!isFinished);
-                    $("#btnTerminate").toggle(!isFinished);
-                }
+                    if (s.status == "Tamamlandı" || s.status == "Sonlandırıldı") {
+                        $("#btnWarn").hide();
+                        $("#btnTerminate").hide();
+                    } else {
+                        $("#btnWarn").show();
+                        $("#btnTerminate").show();
+                    }
+                },
+                error: function (e) { }
             });
         });
 
@@ -140,36 +143,54 @@
         });
 
         $("#btnSaveNote").click(function () {
-            PostAction("/ExamMonitor/SaveNoteAjax");
+            UpdateSession(null);
         });
 
         $("#btnWarn").click(function () {
-            if (!confirm("Öğrenciye uyarı iletilecektir. Onaylıyor musunuz?")) return;
-            PostAction("/ExamMonitor/WarnStudentAjax");
+            if (confirm("Öğrenciye uyarı iletilecektir. Onaylıyor musunuz?")) {
+                UpdateSession("Uyarıldı");
+            }
         });
 
         $("#btnTerminate").click(function () {
-            if (!confirm("Öğrencinin sınav oturumu sonlandırılacaktır! Emin misiniz?")) return;
-            PostAction("/ExamMonitor/TerminateSessionAjax");
+            if (confirm("Öğrencinin sınav oturumu sonlandırılacaktır! Emin misiniz?")) {
+                UpdateSession("Sonlandırıldı");
+            }
         });
 
-        function PostAction(url) {
+        function UpdateSession(status) {
             var id = $("#txtSessionId").val();
             if (id == 0) return;
+
+            var model = new Object();
+            model.id = id;
+            model.status = status;
+            model.proctorNote = $("#txtProctorNote").val();
+
             $.ajax({
-                url: url,
+                url: "/ExamMonitor/UpdateSessionAjax",
                 type: "POST",
-                data: { id: id, proctorNote: $("#txtProctorNote").val() },
+                data: model,
                 success: function (d) {
-                    ShowResult(d.status, d.message);
                     if (d.status) {
-                        LoadSessions();
+                        GetSessionList();
                         ResetForm();
+                        $("#divResult")
+                            .show()
+                            .removeClass()
+                            .addClass("alert alert-success")
+                            .html(d.message)
+                            .fadeOut(3000);
+                    } else {
+                        $("#divResult")
+                            .show()
+                            .removeClass()
+                            .addClass("alert alert-danger")
+                            .html(d.message)
+                            .fadeOut(3000);
                     }
                 },
-                error: function () {
-                    ShowResult(false, "İşlem sırasında bir hata oluştu!");
-                }
+                error: function (e) { }
             });
         }
 
@@ -186,16 +207,7 @@
             $("#btnCancel").hide();
         }
 
-        function ShowResult(status, message) {
-            $("#divResult")
-                .show()
-                .removeClass()
-                .addClass(status ? "alert alert-success" : "alert alert-danger")
-                .text(message)
-                .fadeOut(3000);
-        }
-
-        function LoadSessions() {
+        function GetSessionList() {
             $.ajax({
                 url: "/ExamMonitor/ListAjax",
                 type: "GET",
@@ -205,7 +217,8 @@
                 },
                 success: function (d) {
                     SessionToTable(d);
-                }
+                },
+                error: function (e) { }
             });
         }
 
@@ -237,5 +250,26 @@
             });
             $("#tbSessions tbody").append(rows);
         }
+
+        var connectionHub = new signalR.HubConnectionBuilder()
+            .withUrl("/general-hub")
+            .configureLogging(signalR.LogLevel.Information)
+            .build();
+
+        connectionHub.on("onSessionUpdate", function (count, msg) {
+            GetSessionList();
+            $("#divResult")
+                .show()
+                .removeClass()
+                .addClass("alert alert-info")
+                .text(msg)
+                .fadeOut(5000);
+        });
+
+        connectionHub.start().then(function () {
+            console.log("SignalR Bağlantısı Başarılı");
+        }, function () {
+            console.log("SignalR Bağlantısı Hatalı");
+        });
     </script>
 }

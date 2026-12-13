@@ -13,6 +13,6 @@ namespace Online_sınav_platformu.ViewModels
         public string Status { get; set; } = string.Empty;
         public string? ProctorNote { get; set; }
 
-        public List<TakeQuestionModel> Questions { get; set; } = new();
+        public List<QuestionModel> Questions { get; set; } = new();
     }
 }

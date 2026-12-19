@@ -112,9 +112,7 @@
                 },
                 success: function (res) {
                     if (!res) return;
-                    if (res.remainingSeconds < remainingSeconds) {
-                        remainingSeconds = res.remainingSeconds;
-                    }
+                    remainingSeconds = res.remainingSeconds;
                     if (res.terminated) {
                         finishExam("Oturumunuz sonlandırıldı, sınav gönderiliyor...");
                     } else if (res.status == "Uyarıldı") {

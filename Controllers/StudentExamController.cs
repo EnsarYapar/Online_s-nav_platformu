@@ -24,15 +24,7 @@ namespace Online_sınav_platformu.Controllers
         private readonly INotyfService _notyf;
         private readonly IHubContext<GeneralHub> _generalHub;
 
-        public StudentExamController(
-            ExamRepository examRepository,
-            QuestionRepository questionRepository,
-            ExamSessionRepository examSessionRepository,
-            ExamAssignmentRepository examAssignmentRepository,
-            UserManager<AppUser> userManager,
-            IMapper mapper,
-            INotyfService notyf,
-            IHubContext<GeneralHub> generalHub)
+        public StudentExamController(ExamRepository examRepository, QuestionRepository questionRepository, ExamSessionRepository examSessionRepository, ExamAssignmentRepository examAssignmentRepository, UserManager<AppUser> userManager, IMapper mapper, INotyfService notyf, IHubContext<GeneralHub> generalHub)
         {
             _examRepository = examRepository;
             _questionRepository = questionRepository;
@@ -42,11 +34,6 @@ namespace Online_sınav_platformu.Controllers
             _mapper = mapper;
             _notyf = notyf;
             _generalHub = generalHub;
-        }
-
-        private string CurrentUserName()
-        {
-            return User.Identity?.Name ?? "";
         }
 
         private async Task BroadcastSessionUpdateAsync(string message)
@@ -148,19 +135,17 @@ namespace Online_sınav_platformu.Controllers
 
             if (session == null)
             {
-                session = new ExamSession
-                {
-                    ExamId = id,
-                    StudentUserName = studentUserName,
-                    StudentFullName = user.FullName,
-                    StartedAt = now,
-                    LastActivityAt = now,
-                    TotalQuestions = questions.Count,
-                    Status = "Devam Ediyor",
-                    IsActive = true,
-                    Created = now,
-                    Updated = now
-                };
+                session = new ExamSession();
+                session.ExamId = id;
+                session.StudentUserName = studentUserName;
+                session.StudentFullName = user.FullName;
+                session.StartedAt = now;
+                session.LastActivityAt = now;
+                session.TotalQuestions = questions.Count;
+                session.Status = "Devam Ediyor";
+                session.IsActive = true;
+                session.Created = now;
+                session.Updated = now;
                 await _examSessionRepository.AddAsync(session);
                 await BroadcastSessionUpdateAsync(studentUserName + " sınava başladı");
             }
@@ -170,26 +155,26 @@ namespace Online_sınav_platformu.Controllers
             {
                 await FinalizeSessionAsync(session, exam, questions, null);
                 await BroadcastSessionUpdateAsync(studentUserName + " oturumu tamamlandı");
-                _notyf.Warning(session.Status == "Sonlandırıldı"
-                    ? "Sınav oturumunuz gözetmen tarafından sonlandırılmıştır."
-                    : "Sınav süreniz dolduğu için oturumunuz tamamlandı.");
+                if (session.Status == "Sonlandırıldı")
+                {
+                    _notyf.Warning("Sınav oturumunuz gözetmen tarafından sonlandırılmıştır.");
+                }
+                else
+                {
+                    _notyf.Warning("Sınav süreniz dolduğu için oturumunuz tamamlandı.");
+                }
                 return RedirectToAction("Result", new { id = session.Id });
             }
 
-            var model = new TakeExamModel
-            {
-                SessionId = session.Id,
-                ExamId = exam.Id,
-                ExamTitle = exam.Title,
-                CourseName = exam.Course != null ? exam.Course.Name : "",
-                Description = exam.Description,
-                DurationMinutes = exam.DurationMinutes,
-                PassScore = exam.PassScore,
-                RemainingSeconds = remainingSeconds,
-                Status = session.Status,
-                ProctorNote = session.ProctorNote,
-                Questions = _mapper.Map<List<QuestionModel>>(questions)
-            };
+            var model = new TakeExamModel();
+            model.SessionId = session.Id;
+            model.ExamId = exam.Id;
+            model.ExamTitle = exam.Title;
+            model.CourseName = exam.Course != null ? exam.Course.Name : "";
+            model.RemainingSeconds = remainingSeconds;
+            model.Status = session.Status;
+            model.ProctorNote = session.ProctorNote;
+            model.Questions = _mapper.Map<List<QuestionModel>>(questions);
 
             return View("Take", model);
         }
@@ -197,8 +182,9 @@ namespace Online_sınav_platformu.Controllers
         [HttpPost]
         public async Task<IActionResult> HeartbeatAjax(int sessionId, int answeredCount, bool tabSwitched)
         {
+            var currentUserName = User.Identity?.Name ?? "";
             var session = await _examSessionRepository.Where(s => s.Id == sessionId).Include(s => s.Exam).FirstOrDefaultAsync();
-            if (session == null || session.StudentUserName != CurrentUserName())
+            if (session == null || session.StudentUserName != currentUserName)
             {
                 return Json(new { status = "Yetkisiz", proctorNote = "", terminated = true, remainingSeconds = 0 });
             }
@@ -220,24 +206,28 @@ namespace Online_sınav_platformu.Controllers
                 }
             }
 
-            var remainingSeconds = session.Exam != null
-                ? Math.Max(0, (int)(session.StartedAt.AddMinutes(session.Exam.DurationMinutes) - now).TotalSeconds)
-                : 0;
+            var remainingSeconds = 0;
+            if (session.Exam != null)
+            {
+                remainingSeconds = (int)(session.StartedAt.AddMinutes(session.Exam.DurationMinutes) - now).TotalSeconds;
+                if (remainingSeconds < 0) remainingSeconds = 0;
+            }
 
             return Json(new
             {
                 status = session.Status,
                 proctorNote = session.ProctorNote,
                 terminated = session.Status == "Sonlandırıldı",
-                remainingSeconds
+                remainingSeconds = remainingSeconds
             });
         }
 
         [HttpPost]
         public async Task<IActionResult> Submit(int sessionId, Dictionary<int, string> answers)
         {
+            var currentUserName = User.Identity?.Name ?? "";
             var session = await _examSessionRepository.Where(s => s.Id == sessionId).Include(s => s.Exam).FirstOrDefaultAsync();
-            if (session == null || session.StudentUserName != CurrentUserName() || session.Exam == null)
+            if (session == null || session.StudentUserName != currentUserName || session.Exam == null)
             {
                 _notyf.Error("Geçersiz sınav oturumu!");
                 return RedirectToAction("Index", "Home");
@@ -277,7 +267,8 @@ namespace Online_sınav_platformu.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            if (session.StudentUserName != CurrentUserName() && !User.IsInRole("Admin"))
+            var currentUserName = User.Identity?.Name ?? "";
+            if (session.StudentUserName != currentUserName && !User.IsInRole("Admin"))
             {
                 return RedirectToAction("AccessDenied", "Home");
             }
@@ -293,7 +284,7 @@ namespace Online_sınav_platformu.Controllers
 
         public async Task<IActionResult> MyResults()
         {
-            var userName = CurrentUserName();
+            var userName = User.Identity?.Name ?? "";
             var sessions = await _examSessionRepository
                 .Where(s => s.StudentUserName == userName)
                 .Include(s => s.Exam)

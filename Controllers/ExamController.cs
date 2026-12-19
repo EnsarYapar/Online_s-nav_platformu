@@ -25,15 +25,7 @@ namespace Online_sınav_platformu.Controllers
         private readonly INotyfService _notyf;
         private readonly IHubContext<GeneralHub> _generalHub;
 
-        public ExamController(
-            ExamRepository examRepository,
-            CourseRepository courseRepository,
-            QuestionRepository questionRepository,
-            ExamAssignmentRepository examAssignmentRepository,
-            UserManager<AppUser> userManager,
-            IMapper mapper,
-            INotyfService notyf,
-            IHubContext<GeneralHub> generalHub)
+        public ExamController(ExamRepository examRepository, CourseRepository courseRepository, QuestionRepository questionRepository, ExamAssignmentRepository examAssignmentRepository, UserManager<AppUser> userManager, IMapper mapper, INotyfService notyf, IHubContext<GeneralHub> generalHub)
         {
             _examRepository = examRepository;
             _courseRepository = courseRepository;
@@ -230,11 +222,9 @@ namespace Online_sınav_platformu.Controllers
                 list.Add(new ExamAssignmentModel
                 {
                     ExamId = exam.Id,
-                    ExamTitle = exam.Title,
                     UserId = student.Id,
                     FullName = student.FullName,
                     UserName = student.UserName ?? "",
-                    Email = student.Email ?? "",
                     IsAssigned = assignedUserIds.Contains(student.Id)
                 });
             }
@@ -250,14 +240,13 @@ namespace Online_sınav_platformu.Controllers
 
             if (!exists)
             {
-                var now = DateTime.Now;
                 await _examAssignmentRepository.AddAsync(new ExamAssignment
                 {
                     ExamId = examId,
                     UserId = userId,
                     IsActive = true,
-                    Created = now,
-                    Updated = now
+                    Created = DateTime.Now,
+                    Updated = DateTime.Now
                 });
                 _notyf.Success("Öğrenci sınava atandı.");
             }

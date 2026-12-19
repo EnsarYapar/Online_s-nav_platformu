@@ -14,22 +14,14 @@ namespace Online_sınav_platformu.Controllers
     {
         private readonly CourseRepository _courseRepository;
         private readonly ExamRepository _examRepository;
-        private readonly QuestionRepository _questionRepository;
         private readonly ExamSessionRepository _examSessionRepository;
         private readonly UserManager<AppUser> _userManager;
         private readonly IMapper _mapper;
 
-        public AdminController(
-            CourseRepository courseRepository,
-            ExamRepository examRepository,
-            QuestionRepository questionRepository,
-            ExamSessionRepository examSessionRepository,
-            UserManager<AppUser> userManager,
-            IMapper mapper)
+        public AdminController(CourseRepository courseRepository, ExamRepository examRepository, ExamSessionRepository examSessionRepository, UserManager<AppUser> userManager, IMapper mapper)
         {
             _courseRepository = courseRepository;
             _examRepository = examRepository;
-            _questionRepository = questionRepository;
             _examSessionRepository = examSessionRepository;
             _userManager = userManager;
             _mapper = mapper;
@@ -39,7 +31,6 @@ namespace Online_sınav_platformu.Controllers
         {
             var courses = await _courseRepository.GetAllAsync();
             var exams = await _examRepository.GetAllAsync();
-            var questions = await _questionRepository.GetAllAsync();
             var userCount = await _userManager.Users.CountAsync();
             var activeSessions = await _examSessionRepository
                 .Where(s => s.Status == "Devam Ediyor" || s.Status == "Uyarıldı")
@@ -47,7 +38,6 @@ namespace Online_sınav_platformu.Controllers
 
             ViewBag.CourseCount = courses.Count;
             ViewBag.ExamCount = exams.Count;
-            ViewBag.QuestionCount = questions.Count;
             ViewBag.UserCount = userCount;
             ViewBag.ActiveSessionCount = activeSessions;
 

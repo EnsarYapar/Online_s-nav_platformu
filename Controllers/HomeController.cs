@@ -25,17 +25,7 @@ namespace Online_sınav_platformu.Controllers
         private readonly RoleManager<AppRole> _roleManager;
         private readonly SignInManager<AppUser> _signInManager;
 
-        public HomeController(
-            CourseRepository courseRepository,
-            ExamRepository examRepository,
-            ExamAssignmentRepository examAssignmentRepository,
-            ExamSessionRepository examSessionRepository,
-            IMapper mapper,
-            INotyfService notyf,
-            IFileProvider fileProvider,
-            UserManager<AppUser> userManager,
-            RoleManager<AppRole> roleManager,
-            SignInManager<AppUser> signInManager)
+        public HomeController(CourseRepository courseRepository, ExamRepository examRepository, ExamAssignmentRepository examAssignmentRepository, ExamSessionRepository examSessionRepository, IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, SignInManager<AppUser> signInManager)
         {
             _courseRepository = courseRepository;
             _examRepository = examRepository;
@@ -60,83 +50,72 @@ namespace Online_sınav_platformu.Controllers
 
             ViewBag.SelectedCourseId = courseId;
 
+            List<Exam> exams;
             if (User.IsInRole("Admin"))
             {
                 var allCourses = await _courseRepository.Where(c => c.IsActive).OrderBy(c => c.Code).ToListAsync();
                 ViewBag.Courses = _mapper.Map<List<CourseModel>>(allCourses);
 
-                var adminQuery = _examRepository.Where(e => e.IsActive)
+                exams = await _examRepository.Where(e => e.IsActive)
                     .Include(e => e.Course)
                     .Include(e => e.Questions)
-                    .AsQueryable();
+                    .ToListAsync();
+            }
+            else
+            {
+                var userId = _userManager.GetUserId(User);
+                var assignedIds = await _examAssignmentRepository
+                    .Where(a => a.UserId == userId)
+                    .Select(a => a.ExamId)
+                    .ToListAsync();
 
-                if (courseId != null && courseId > 0)
-                {
-                    adminQuery = adminQuery.Where(e => e.CourseId == courseId.Value);
-                }
+                exams = await _examRepository.Where(e => e.IsActive && assignedIds.Contains(e.Id))
+                    .Include(e => e.Course)
+                    .Include(e => e.Questions)
+                    .ToListAsync();
 
-                var adminExams = await adminQuery.ToListAsync();
-                var adminExamModels = _mapper.Map<List<ExamModel>>(adminExams);
-                for (int i = 0; i < adminExams.Count; i++)
+                var studentCourses = new List<Course>();
+                foreach (var exam in exams)
                 {
-                    if (adminExams[i].Questions != null)
+                    if (exam.Course != null && exam.Course.IsActive && !studentCourses.Any(c => c.Id == exam.Course.Id))
                     {
-                        adminExamModels[i].QuestionCount = adminExams[i].Questions!.Count(q => q.IsActive);
+                        studentCourses.Add(exam.Course);
                     }
                 }
-                return View(adminExamModels);
+                ViewBag.Courses = _mapper.Map<List<CourseModel>>(studentCourses.OrderBy(c => c.Code).ToList());
+
+                var userName = User.Identity.Name ?? "";
+                var completedSessions = await _examSessionRepository
+                    .Where(s => s.StudentUserName == userName && (s.Status == "Tamamlandı" || s.Status == "Sonlandırıldı") && s.Score != null)
+                    .OrderByDescending(s => s.EndedAt)
+                    .ToListAsync();
+
+                var completedMap = new Dictionary<int, int>();
+                foreach (var s in completedSessions)
+                {
+                    if (!completedMap.ContainsKey(s.ExamId))
+                    {
+                        completedMap[s.ExamId] = s.Id;
+                    }
+                }
+                ViewBag.CompletedSessions = completedMap;
             }
-
-            var userId = _userManager.GetUserId(User);
-            var assignedExamIds = await _examAssignmentRepository
-                .Where(a => a.UserId == userId)
-                .Select(a => a.ExamId)
-                .ToListAsync();
-
-            var studentExams = await _examRepository.Where(e => e.IsActive && assignedExamIds.Contains(e.Id))
-                .Include(e => e.Course)
-                .Include(e => e.Questions)
-                .ToListAsync();
-
-            var studentCourses = studentExams
-                .Where(e => e.Course != null && e.Course.IsActive)
-                .Select(e => e.Course!)
-                .DistinctBy(c => c.Id)
-                .OrderBy(c => c.Code)
-                .ToList();
-            ViewBag.Courses = _mapper.Map<List<CourseModel>>(studentCourses);
 
             if (courseId != null && courseId > 0)
             {
-                studentExams = studentExams.Where(e => e.CourseId == courseId.Value).ToList();
+                exams = exams.Where(e => e.CourseId == courseId.Value).ToList();
             }
 
-            var userName = User.Identity.Name ?? "";
-            var completedSessions = await _examSessionRepository
-                .Where(s => s.StudentUserName == userName && (s.Status == "Tamamlandı" || s.Status == "Sonlandırıldı") && s.Score != null)
-                .OrderByDescending(s => s.EndedAt)
-                .ToListAsync();
-
-            var completedMap = new Dictionary<int, int>();
-            foreach (var s in completedSessions)
+            var examModels = _mapper.Map<List<ExamModel>>(exams);
+            for (int i = 0; i < exams.Count; i++)
             {
-                if (!completedMap.ContainsKey(s.ExamId))
+                if (exams[i].Questions != null)
                 {
-                    completedMap[s.ExamId] = s.Id;
-                }
-            }
-            ViewBag.CompletedSessions = completedMap;
-
-            var studentExamModels = _mapper.Map<List<ExamModel>>(studentExams);
-            for (int i = 0; i < studentExams.Count; i++)
-            {
-                if (studentExams[i].Questions != null)
-                {
-                    studentExamModels[i].QuestionCount = studentExams[i].Questions!.Count(q => q.IsActive);
+                    examModels[i].QuestionCount = exams[i].Questions!.Count(q => q.IsActive);
                 }
             }
 
-            return View(studentExamModels);
+            return View(examModels);
         }
 
         public IActionResult Login()
@@ -162,12 +141,8 @@ namespace Online_sınav_platformu.Controllers
             var signInResult = await _signInManager.PasswordSignInAsync(user, model.Password, model.KeepMe, true);
             if (signInResult.Succeeded)
             {
-                var userClaims = await _userManager.GetClaimsAsync(user);
-                var photoClaims = userClaims.Where(c => c.Type == "PhotoUrl").ToList();
-                if (photoClaims.Count > 0)
-                {
-                    await _userManager.RemoveClaimsAsync(user, photoClaims);
-                }
+                var oldClaim = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == "PhotoUrl");
+                if (oldClaim != null) await _userManager.RemoveClaimAsync(user, oldClaim);
                 await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", user.PhotoUrl ?? "no-img.png"));
                 await _signInManager.RefreshSignInAsync(user);
 
@@ -243,8 +218,7 @@ namespace Online_sınav_platformu.Controllers
                 return View(model);
             }
 
-            var roleExist = await _roleManager.RoleExistsAsync("Uye");
-            if (!roleExist)
+            if (!await _roleManager.RoleExistsAsync("Uye"))
             {
                 await _roleManager.CreateAsync(new AppRole { Name = "Uye" });
             }

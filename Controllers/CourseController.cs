@@ -19,12 +19,7 @@ namespace Online_sınav_platformu.Controllers
         private readonly IMapper _mapper;
         private readonly IHubContext<GeneralHub> _generalHub;
 
-        public CourseController(
-            CourseRepository courseRepository,
-            ExamRepository examRepository,
-            INotyfService notyf,
-            IMapper mapper,
-            IHubContext<GeneralHub> generalHub)
+        public CourseController(CourseRepository courseRepository, ExamRepository examRepository, INotyfService notyf, IMapper mapper, IHubContext<GeneralHub> generalHub)
         {
             _courseRepository = courseRepository;
             _examRepository = examRepository;

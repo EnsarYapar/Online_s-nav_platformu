@@ -23,14 +23,7 @@ namespace Online_sınav_platformu.Controllers
         private readonly SignInManager<AppUser> _signInManager;
         private readonly ExamAssignmentRepository _examAssignmentRepository;
 
-        public UserController(
-            IMapper mapper,
-            INotyfService notyf,
-            IFileProvider fileProvider,
-            UserManager<AppUser> userManager,
-            RoleManager<AppRole> roleManager,
-            SignInManager<AppUser> signInManager,
-            ExamAssignmentRepository examAssignmentRepository)
+        public UserController(IMapper mapper, INotyfService notyf, IFileProvider fileProvider, UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, SignInManager<AppUser> signInManager, ExamAssignmentRepository examAssignmentRepository)
         {
             _mapper = mapper;
             _notyf = notyf;
@@ -69,13 +62,11 @@ namespace Online_sınav_platformu.Controllers
                 return View(model);
             }
 
-            var user = new AppUser
-            {
-                FullName = model.FullName,
-                UserName = model.UserName,
-                Email = model.Email,
-                PhotoUrl = "no-img.png"
-            };
+            var user = new AppUser();
+            user.FullName = model.FullName;
+            user.UserName = model.UserName;
+            user.Email = model.Email;
+            user.PhotoUrl = "no-img.png";
 
             var identityResult = await _userManager.CreateAsync(user, model.Password!);
             if (!identityResult.Succeeded)
@@ -209,13 +200,11 @@ namespace Online_sınav_platformu.Controllers
             var userRoleModels = new List<UserRoleModel>();
             foreach (var role in roles)
             {
-                var userRoleModel = new UserRoleModel
-                {
-                    UserId = id,
-                    RoleId = role.Id,
-                    RoleName = role.Name ?? "",
-                    IsInRole = await _userManager.IsInRoleAsync(user, role.Name ?? "")
-                };
+                var userRoleModel = new UserRoleModel();
+                userRoleModel.UserId = id;
+                userRoleModel.RoleId = role.Id;
+                userRoleModel.RoleName = role.Name ?? "";
+                userRoleModel.IsInRole = await _userManager.IsInRoleAsync(user, role.Name ?? "");
                 userRoleModels.Add(userRoleModel);
             }
 
@@ -246,8 +235,7 @@ namespace Online_sınav_platformu.Controllers
                 return RedirectToAction("Index");
             }
 
-            var currentUserId = _userManager.GetUserId(User);
-            if (user.Id == currentUserId && role.Name == "Admin")
+            if (user.Id == _userManager.GetUserId(User) && role.Name == "Admin")
             {
                 _notyf.Error("Aktif oturumdaki yöneticinin Admin yetkisi kaldırılamaz!");
                 return RedirectToAction("UserRole", new { id = userId });
@@ -337,12 +325,8 @@ namespace Online_sınav_platformu.Controllers
                 }
             }
 
-            var userClaims = await _userManager.GetClaimsAsync(user);
-            var photoClaims = userClaims.Where(c => c.Type == "PhotoUrl").ToList();
-            if (photoClaims.Count > 0)
-            {
-                await _userManager.RemoveClaimsAsync(user, photoClaims);
-            }
+            var oldClaim = (await _userManager.GetClaimsAsync(user)).FirstOrDefault(c => c.Type == "PhotoUrl");
+            if (oldClaim != null) await _userManager.RemoveClaimAsync(user, oldClaim);
             await _userManager.AddClaimAsync(user, new Claim("PhotoUrl", user.PhotoUrl ?? "no-img.png"));
             await _signInManager.RefreshSignInAsync(user);
 

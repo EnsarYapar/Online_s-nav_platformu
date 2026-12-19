@@ -2,7 +2,9 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Online_sınav_platformu.Hubs;
 using Online_sınav_platformu.Models;
 using Online_sınav_platformu.Repositories;
 using Online_sınav_platformu.ViewModels;
@@ -15,13 +17,15 @@ namespace Online_sınav_platformu.Controllers
         private readonly ExamSessionRepository _examSessionRepository;
         private readonly ExamRepository _examRepository;
         private readonly IMapper _mapper;
+        private readonly IHubContext<GeneralHub> _generalHub;
         ResultModel resultModel = new ResultModel();
 
-        public ExamMonitorController(ExamSessionRepository examSessionRepository, ExamRepository examRepository, IMapper mapper)
+        public ExamMonitorController(ExamSessionRepository examSessionRepository, ExamRepository examRepository, IMapper mapper, IHubContext<GeneralHub> generalHub)
         {
             _examSessionRepository = examSessionRepository;
             _examRepository = examRepository;
             _mapper = mapper;
+            _generalHub = generalHub;
         }
 
         private int CalculateRemainingMinutes(ExamSession session)
@@ -29,7 +33,8 @@ namespace Online_sınav_platformu.Controllers
             if (session.Exam == null) return 0;
             var end = session.EndedAt ?? DateTime.Now;
             var kalan = session.Exam.DurationMinutes - (int)(end - session.StartedAt).TotalMinutes;
-            return kalan > 0 ? kalan : 0;
+            if (kalan < 0) return 0;
+            return kalan;
         }
 
         public async Task<IActionResult> Index()
@@ -101,18 +106,29 @@ namespace Online_sınav_platformu.Controllers
             if (status == "Uyarıldı" || status == "Sonlandırıldı")
             {
                 session.Status = status;
-                var prefix = status == "Uyarıldı" ? "[Uyarı] " : "[Sonlandırıldı] ";
+                var prefix = "[Uyarı] ";
                 if (status == "Sonlandırıldı")
                 {
+                    prefix = "[Sonlandırıldı] ";
                     session.EndedAt = DateTime.Now;
+                    resultModel.Message = "Sınav oturumu sonlandırıldı.";
                 }
+                else
+                {
+                    resultModel.Message = "Öğrenciye uyarı iletildi.";
+                }
+
                 if (!string.IsNullOrWhiteSpace(proctorNote))
                 {
-                    session.ProctorNote = string.IsNullOrWhiteSpace(session.ProctorNote)
-                        ? prefix + proctorNote
-                        : session.ProctorNote + " | " + prefix + proctorNote;
+                    if (string.IsNullOrWhiteSpace(session.ProctorNote))
+                    {
+                        session.ProctorNote = prefix + proctorNote;
+                    }
+                    else
+                    {
+                        session.ProctorNote = session.ProctorNote + " | " + prefix + proctorNote;
+                    }
                 }
-                resultModel.Message = status == "Uyarıldı" ? "Öğrenciye uyarı iletildi." : "Sınav oturumu sonlandırıldı.";
             }
             else
             {
@@ -122,6 +138,15 @@ namespace Online_sınav_platformu.Controllers
 
             session.Updated = DateTime.Now;
             await _examSessionRepository.UpdateAsync(session);
+
+            if (status == "Sonlandırıldı")
+            {
+                var activeCount = await _examSessionRepository
+                    .Where(s => s.Status == "Devam Ediyor" || s.Status == "Uyarıldı")
+                    .CountAsync();
+                await _generalHub.Clients.All.SendAsync("onSessionUpdate", activeCount, session.StudentUserName + " oturumu sonlandırıldı");
+            }
+
             resultModel.Status = true;
             return Json(resultModel);
         }

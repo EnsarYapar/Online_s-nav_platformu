@@ -6,9 +6,6 @@ namespace Online_sınav_platformu.ViewModels
         public int ExamId { get; set; }
         public string ExamTitle { get; set; } = string.Empty;
         public string? CourseName { get; set; }
-        public string Description { get; set; } = string.Empty;
-        public int DurationMinutes { get; set; }
-        public int PassScore { get; set; }
         public int RemainingSeconds { get; set; }
         public string Status { get; set; } = string.Empty;
         public string? ProctorNote { get; set; }
